@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0c2140">
 <title>Indore Region · Revenue performance</title>
+<link rel="preconnect" href="https://docs.google.com" crossorigin><link rel="preconnect" href="https://doc-08-ac-sheets.googleusercontent.com" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23d6283a'/%3E%3Cpath fill='%23ffde57' d='M3 20 Q16 23 39 7 Q23 24 12 25ZM6 26Q20 29 36 16Q23 32 15 31Z'/%3E%3C/svg%3E">
 <style>
 
@@ -395,6 +396,15 @@ body.focused #menu{z-index:90}
 .panel tbody tr:nth-child(even) td{background:#f5f8fe}.panel tbody tr:hover td{background:#fff5d6}.panel tbody tr.total td{background:#133660;color:#fff;font-weight:700}.panel tbody tr.total td *{color:#fff;background:transparent}
 body.dark .panel table thead th{background:#1b2f4d;color:#dbe8ff}body.dark .panel tbody tr:nth-child(even) td,body.dark .panel tbody tr:hover td{background:#17263d}
 .srcline{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.srcline span{padding:6px 12px;border-radius:20px;background:#e4edfb;color:#133660;font-size:13px;font-weight:600}.srcline .bad{background:#ffdfdd;color:#99212b}.srcline .warn{background:#fff0c2;color:#7c4a03}
+#profile{position:fixed;inset:0;z-index:500;background:#0b1b33cc;overflow:auto;padding:16px}
+#profile .sheet{max-width:1100px;margin:auto;background:#f4f7fc;color:#14213d;border-radius:14px;overflow:hidden}
+#profile header{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;background:#133660;color:#fff;padding:16px;border-bottom:4px solid #f2b705}#profile header h2,#profile header p{margin:0;color:#fff}
+#profile header button{margin-left:6px;padding:8px 12px;border:0;border-radius:6px;background:#fff;color:#133660;font-weight:700;cursor:pointer}
+.ocs,.chs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:12px}.chs{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.oc,.ch{background:#fff;border-radius:10px;padding:12px;border-top:4px solid #1f5a9e}.oc span,.oc small{display:block;color:#64748b}.oc b{font-size:24px}.ch h3{margin:0 0 8px;font-size:14px}
+.bars{display:flex;align-items:flex-end;gap:4px}.bars div{flex:1;text-align:center;font-size:10px}.bars i{display:block;background:linear-gradient(#3b82d6,#133660);border-radius:4px 4px 0 0}.bars em,.bars small{display:block;font-style:normal}
+.ot{overflow-x:auto;padding:0 12px 12px}.ot table{width:100%;border-collapse:collapse;background:#fff}.ot th{background:#133660;color:#fff;padding:8px}.ot td{padding:7px;text-align:right;border:1px solid #d5deea}.ot td:first-child{text-align:left;font-weight:600}.ot tr:nth-last-child(-n+2) td{background:#e4edfb;font-weight:700}
+.srcline select{padding:6px;border-radius:8px}
 </style>
 </head>
 <body data-layout="month">
@@ -569,7 +579,7 @@ function readSource(k,arr){
 }
 
 
-const rates={live:219.23,silent:35.61,cert:73.92,aad:55,passport:472.65,pcc:119.60};
+const rates={live:219.23,silent:35.61,cert:73.92,pmegp:2750,aad:55,passport:472.65,pcc:119.60};
 const CR=10000000;
 function buildModel(parts,clock=today().slice(0,7)){
  let use=k=>parts[k].items,latest=parts.cur.last.slice(0,7);
@@ -630,7 +640,7 @@ function buildModel(parts,clock=today().slice(0,7)){
    for(let a of [d,o.u]){let t=a.activity[m]??={};for(let f in b)add(t,f,b[f])}
   }
  }
- for(let [d,m,t,y] of use('pmegp'))add(byDiv(d).activity[m]??={},'pm',y);
+ for(let [d,m,t,y] of use('pmegp')){let t=byDiv(d).activity[m]??={};add(t,'pm',y);add(t,'ccs',y*rates.pmegp/CR)}
  const field=(u,m,k)=>u.activity[m]?.[k]??null;
  // POSB source contains month totals, not a reporting date. Use last completed calendar day.
  function posbFraction(m){
@@ -1069,14 +1079,15 @@ function days(m,pop){
 }
 function ccsView(){
  const m=settings.m,U=units(),ds=std();
- let s=packCards([['wallet','CCS revenue',kcr(arrVal(U,['CCS'],m)),active()?(arrVal(U,['CCS'],m)==null?'Awaiting transaction data':'Aadhaar + POPSK model'):'E-Lekha'+(settings.sd?' · apportioned':'')],['ccs','Aadhaar',n(metricValue(U,'aad',m)),'Transactions'],['globe','POPSK',n(metricValue(U,'pop',m)),'Passport + PCC'],['file','PMEGP',n(metricValue(ds,'pm',m)),'Division inspections']])+basis(['CCS'])+sectionControl();
- const serviceLine=(name,ls)=>{let a=metricValue(ls,'aad',m),p=metricValue(ls,'passport',m),c=metricValue(ls,'pcc',m),pr=metricValue(ls,'popRs',m),r=arrVal(ls,['CCS'],m),old=arrVal(ls,['CCS'],prev(m));return [name,a,a==null?null:a*rates.aad/CR,p,c,pr==null?null:pr/CR,r,old,gr(r,old)]};
- s+=table('CCS revenue',[which(),'Aadhaar transactions','Aadhaar revenue','Passport','PCC','POPSK revenue','CCS revenue','Previous month','MoM %'],[...U.map(u=>serviceLine(unitName(u),[u])),serviceLine('Total',U)],{dec:[2,5,6,7],per:[8],em:[6],total:true,icon:'ccs',note:active()?'Current month: Aadhaar and POPSK transaction-based estimate. Blank values indicate transactions not yet reported.':'CCS revenue from E-Lekha; service estimates shown separately.'});
+ let tv=total([(metricValue(U,'aad',m)??0)*rates.aad/CR,(metricValue(U,'popRs',m)??0)/CR,settings.sd?0:(metricValue(ds,'pm',m)??0)*rates.pmegp/CR]);let s=packCards([['wallet','CCS revenue',kcr(tv||null),'Aadhaar + POPSK'+(settings.sd?' (PMEGP division level)':' + PMEGP')],['ccs','Aadhaar',n(metricValue(U,'aad',m)),'Transactions'],['globe','POPSK',n(metricValue(U,'pop',m)),'Passport + PCC'],['file','PMEGP',n(metricValue(ds,'pm',m)),'Division inspections']])+basis(['CCS'])+sectionControl();
+ const parts3=(ls,mm)=>{let a=metricValue(ls,'aad',mm),p=metricValue(ls,'popRs',mm),q=ls.some(u=>u.sd)?null:metricValue(ls,'pm',mm);return [a==null?null:a*rates.aad/CR,p==null?null:p/CR,q==null?null:q*rates.pmegp/CR]};
+ const serviceLine=(name,ls)=>{let x=parts3(ls,m),t=total(x),old=total(parts3(ls,prev(m)));return [name,metricValue(ls,'aad',m),x[0],metricValue(ls,'pop',m),x[1],ls.some(u=>u.sd)?null:metricValue(ls,'pm',m),x[2],t,old,gr(t,old)]};
+ s+=table('CCS revenue (Aadhaar + POPSK + PMEGP)',[which(),'Aadhaar txn','Aadhaar revenue','POPSK txn','POPSK revenue','PMEGP units','PMEGP revenue','Total CCS','Previous month','MoM %'],[...U.map(u=>serviceLine(unitName(u),[u])),serviceLine('Total',U)],{dec:[2,4,6,7,8],per:[9],em:[7],total:true,icon:'ccs',note:'Aadhaar ₹'+rates.aad+', Passport ₹'+rates.passport+', PCC ₹'+rates.pcc+', PMEGP ₹'+rates.pmegp+' per unit. PMEGP is division level only.'});
  for(let k of ['aad','pop']){
-  let pass=k==='pop',day=days(m,pass),goal=pass?50:30;
-  let line=(name,ls)=>{let c=metricValue(ls,k+'N',m),t=c?c*day*goal:null,a=metricValue(ls,k,m),p=metricValue(ls,k,prev(m)),y=metricValue(ls,k,lastYear(m));
-   return [name,c,day,t,a,pct(a,t),c&&a!=null&&day?Math.round(a/c/day):null,p,change(a,p,m),y,change(a,y,m)]};
-  s+=table(pass?'POPSK transactions':'Aadhaar transactions',[which(),'Centres','Work days','Target','Actual','Ach. %','Per centre / day','Prev. month','MoM %','Last year','YoY %'],[...U.map(u=>line(unitName(u),[u])),line('Total',U)],{tag:lab(m),icon:pass?'globe':'ccs',links:clickRow(U),per:[5,8,10],ach:[5],em:[4],total:true,note:goal+' transactions per reporting centre per working day. '+(pass?'Monday to Friday.':'Monday to Saturday.')+' A dash means no reported value.'})
+  let pass=k==='pop',goal=pass?50:30,nm=pass?'POPSK':'Aadhaar';
+  const line=(name,ls)=>{let c=centreCount(ls,k,m),yr=c*goal*M.reduce((t,x)=>t+fullDays(x,pass),0),mt=c*goal*fullDays(m,pass),a=metricValue(ls,k,m),pt=c*goal*through(m).reduce((t,x)=>t+days(x,pass),0),td=total(through(m).map(x=>metricValue(ls,k,x))),p=prev(m),av=avgDay(ls,k,m),pv=p?avgDay(ls,k,p):null;
+   return [name,c||null,yr||null,mt||null,a,pct(a,mt),pt||null,td,pct(td,pt),av,pv,gr(av,pv)]};
+  s+=table(nm+' target and achievement',[which(),'Centres','Yearly target','Monthly target','Month achievement','Month Ach. %','Proportionate target till date','Achievement till date','Till date Ach. %','Avg / centre / day','Last month avg','Avg growth %'],[...U.map(u=>line(unitName(u),[u])),line('Total',U)],{tag:lab(m),icon:pass?'globe':'ccs',links:clickRow(U),per:[5,8,11],ach:[5,8],em:[4,7],total:true,note:goal+' transactions per centre per working day ('+(pass?'Monday to Friday':'Monday to Saturday')+', holidays excluded).'})
  }
  let line=(name,ls)=>{let a=metricValue(ls,'pm',m),p=metricValue(ls,'pm',prev(m)),y=metricValue(ls,'pm',lastYear(m));return [name,a,total(through(m).map(mm=>metricValue(ls,'pm',mm))),p,change(a,p,m),y,change(a,y,m)]};
  return s+table('PMEGP inspections',['Division','Month','YTD total','Prev. month','MoM %','Last year','YoY %'],[...ds.map(u=>line(u.name,[u])),line('Total',ds)],{icon:'file',per:[4,6],tag:'Division only',total:true,note:'PMEGP inspections are excluded from the current CCS revenue model.'})
@@ -1086,17 +1097,37 @@ ccsView=function(){
  const keep=settings.m,has=(k,m)=>(metricValue(std(),k,m)||0)>0,ks=['aad','pop'].filter(k=>through(keep).some(m=>has(k,m)));
  const m=through(keep).filter(m=>ks.every(k=>has(k,m))).at(-1)||keep;
  const src=['aad','popsk','pmegp'].map(k=>{let e=state[k]?.error;return '<span class="'+(e?'bad':'')+'">'+esc(feeds[k][0])+': '+esc(e?'Error - '+e:parts[k]?.last?'data '+lab(parts[k].last)+' tak':'data nahi mila')+'</span>'}).join('');
- const info='<div class="srcline">'+src+(m!==keep?'<span class="warn">'+lab(keep)+' ke Aadhaar/POPSK txn abhi sheet mein nahi hain, '+lab(m)+' dikhaya ja raha hai</span>':'')+'</div>';
+ const info='<div class="srcline"><label><b>Month: </b><select onchange="setFilter(\'m\',this.value)">'+M.filter(x=>x<=model.period).map(x=>'<option value="'+x+'"'+(x===keep?' selected':'')+'>'+lab(x)+'</option>').join('')+'</select></label>'+src+(m!==keep?'<span class="warn">'+lab(keep)+' ke Aadhaar/POPSK txn abhi sheet mein nahi hain, '+lab(m)+' dikhaya ja raha hai</span>':'')+'</div>';
  settings.m=m;
  try{
   const U=units(),v=(k,mm)=>metricValue(U,k,mm);
   const trend=through(m).map(mm=>{let p=prev(mm)||(+mm.slice(0,4))+'-03',y=lastYear(mm);return [lab(mm),v('aad',mm),gr(v('aad',mm),v('aad',p)),v('aad',y),gr(v('aad',mm),v('aad',y)),v('passport',mm),v('pcc',mm),v('pop',mm),gr(v('pop',mm),v('pop',p)),v('pop',y),gr(v('pop',mm),v('pop',y))]});
-  const centres=[...model.offices.values()].filter(o=>(!settings.d||o.d===settings.d)&&(!settings.unit||o.u.id===settings.unit)).map(o=>{let g=(k,mm)=>o.activity[mm]?.[k]??null,p=prev(m)||m.slice(0,4)+'-03',y=lastYear(m),r=[o.name,title(o.d)];for(let k of ['aad','pop']){let a=g(k,m),b=g(k,p),c=g(k,y);r.push(a,b,gr(a,b),c,gr(a,c))}return r}).filter(r=>r[2]!=null||r[7]!=null).sort((a,b)=>(b[2]??0)-(a[2]??0));
+  const list=[...model.offices.values()].filter(o=>(!settings.d||o.d===settings.d)&&(!settings.unit||o.u.id===settings.unit)),links={};
+  const centres=list.map(o=>{let p=prev(m),r=[o.name+' ('+o.id+')',title(o.d)];for(let k of ['aad','pop']){let g=mm=>mm?o.activity[mm]?.[k]??null:null,av=mm=>g(mm)==null||!days(mm,k==='pop')?null:g(mm)/days(mm,k==='pop');r.push(g(m),av(m),av(p),gr(av(m),av(p)),total(through(m).map(g)))}links[r[0]]=`showOffice('${o.id}')`;return r}).filter(r=>r[6]!=null||r[11]!=null).sort((a,b)=>(b[2]??0)-(a[2]??0));
   return info+ccsBase()
    +table('CCS month-wise trend (MoM and YoY)',['Month','Aadhaar','Aadhaar MoM %','Aadhaar last year','Aadhaar YoY %','Passport','PCC','POPSK','POPSK MoM %','POPSK last year','POPSK YoY %'],trend,{per:[2,4,8,10],icon:'ccs'})
-   +table('CCS centre-wise monitoring',['Centre','Division','Aadhaar','Aadhaar prev','Aadhaar MoM %','Aadhaar LY','Aadhaar YoY %','POPSK','POPSK prev','POPSK MoM %','POPSK LY','POPSK YoY %'],centres,{per:[4,6,9,11],icon:'offices'})
+   +table('CCS centre-wise monitoring',['Centre','Division','Aadhaar','Aadhaar avg / day','Aadhaar last avg','Aadhaar growth %','Aadhaar till date','POPSK','POPSK avg / day','POPSK last avg','POPSK growth %','POPSK till date'],centres,{per:[5,10],links,icon:'offices'})
  }finally{settings.m=keep}
 };
+function fullDays(m,pass){let y=+m.slice(0,4),a=+m.slice(5),c=0;for(let d=1;d<=new Date(y,a,0).getDate();d++){let w=new Date(y,a-1,d).getDay();if(w&&(!pass||w!==6)&&!HOL.includes(m+'-'+z(d)))c++}return c}
+function centreCount(ls,k,m){return [...model.offices.values()].filter(o=>ls.some(u=>u.sd?o.u.id===u.id:o.d===u.d)&&through(m).some(x=>o.activity[x]?.[k]!=null)).length}
+function avgDay(ls,k,m){let a=metricValue(ls,k,m),c=centreCount(ls,k,m),d=days(m,k==='pop');return a==null||!c||!d?null:a/c/d}
+let profile;
+function showOffice(oid){
+ let o=model.offices.get(oid);if(!o)return toast('Office not found');
+ let ms=M.filter(x=>x<=model.period),g=(x,k)=>o.activity[x]?.[k]??null;
+ let keys=[['MO','MO'],['PARCEL','Parcel'],['IRGB','IRGB'],['open','Opened'],['close','Closed'],['POSB','Net add.'],['aad','Aadhaar'],['pop','POPSK']].filter(([k])=>ms.some(x=>g(x,k)!=null));
+ let post=x=>total(CV.map(v=>g(x,v+'r')));
+ let rows=ms.map(x=>[lab(x),...keys.map(([k])=>g(x,k)),post(x)]);
+ let col=i=>rows.map(r=>r[i]).filter(v=>v!=null),n2=keys.length+1;
+ let sumRow=['Total till date'],avgRow=['Monthly average'];
+ for(let i=1;i<=n2;i++){let c=col(i);sumRow.push(c.length?sum(c):null);avgRow.push(c.length?Math.round(sum(c)/c.length):null)}
+ profile={name:o.name+' ('+o.id+')',caption:title(o.d)+' Division | '+o.u.name+' | '+o.cls+' | April to '+lab(model.period),head:['Month',...keys.map(k=>k[1]),'APT postage (Rs)'],rows:[...rows,avgRow,sumRow],per:[],dec:[],rs:[n2],ach:[],em:[],rule:[],note:'',precision:4,total:true};
+ let cards=keys.map(([k,label],i)=>'<div class="oc"><span>'+label+(k==='aad'||k==='pop'?' txn':'')+'</span><b>'+n(sumRow[i+1])+'</b><small>avg '+n(avgRow[i+1])+' / month</small></div>').join('');
+ let charts=keys.map(([k,label],i)=>{if(['open','close','POSB'].includes(k))return '';let top=Math.max(1,...col(i+1));return '<div class="ch"><h3>'+label+' month trend</h3><div class="bars">'+rows.map(r=>'<div><small>'+(r[i+1]==null?'':n(r[i+1]))+'</small><i style="height:'+((r[i+1]||0)/top*90)+'px"></i><em>'+r[0].slice(0,3)+'</em></div>').join('')+'</div></div>'}).join('');
+ let el=$('profile')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'profile'}));
+ el.innerHTML='<div class="sheet"><header><div><h2>'+esc(profile.name)+'</h2><p>'+esc(profile.caption)+'</p></div><div>'+['PDF','JPEG','Excel'].map((x,j)=>'<button onclick="saveList([profile],'+j+',\'Office_'+esc(o.id)+'\')">'+x+'</button>').join('')+'<button onclick="this.closest(\'#profile\').remove()">Close ✕</button></div></header><div class="ocs">'+cards+'</div><div class="chs">'+charts+'</div><div class="ot"><table><thead><tr>'+profile.head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+profile.rows.map(r=>'<tr>'+r.map((v,i)=>'<td>'+(i?n(v):esc(v))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>'
+}
 function findOffices(){
  let q=norm(settings.query),m=settings.m,ret=[];
  for(let o of model.offices.values()){
@@ -1112,7 +1143,7 @@ function officeBody(){
  let pager=`<div class="pager">${n(rows.length)} offices ${button('',"pageStep(-1)",'back','square','Previous page')}${settings.page+1} / ${turns} ${smallBtn('next','pageStep(1)','Next page')}</div>`;
  const cardSum=i=>total(rows.map(r=>r[i]));
  let h=packCards([['wallet','APT postage',money(cardSum(9),2),'In rupees'],['mail','MO postage',money(cardSum(4),2),n(cardSum(3))+' articles'],['articles','Parcel postage',money(cardSum(6),2),n(cardSum(5))+' articles'],['globe','IRGB postage',money(cardSum(8),2),n(cardSum(7))+' articles']]);
- return '<div class="office-cards">'+h+'</div>'+pager+table('Office activity',['Office name (ID)','Division','Sub-division','MO','MO ₹','Parcel','Parcel ₹','IRGB','IRGB ₹','Total ₹','Opened','Closed','Net add.'],rows,{icon:'offices',tag:'Actual APT · ₹',kind:'office-grid',paged:true,rs:[4,6,8,9],em:[9],note:'Office figures show actual APT postage in rupees. E-Lekha revenue is available at division level only. Exports include every matching office.'})
+ return '<div class="office-cards">'+h+'</div>'+pager+table('Office activity',['Office name (ID)','Division','Sub-division','MO','MO ₹','Parcel','Parcel ₹','IRGB','IRGB ₹','Total ₹','Opened','Closed','Net add.'],rows,{icon:'offices',links:Object.fromEntries(rows.map(r=>[r[0],`showOffice('${String(r[0]).match(/\(([^()]*)\)$/)?.[1]}')`])),tag:'Actual APT · ₹',kind:'office-grid',paged:true,rs:[4,6,8,9],em:[9],note:'Office figures show actual APT postage in rupees. E-Lekha revenue is available at division level only. Exports include every matching office.'})
 }
 function officeView(){
  return `<div class="finder"><label>${ic('search')}<input type="search" id="search" placeholder="Search by office name or ID" aria-label="Search by office name or ID" value="${esc(settings.query)}" oninput="officeSearch(this.value)"></label>${unitOpt()}${opt('officeType',[['','All office types'],...['HO','SO','BO','BNPL','IDC','BPC','NDC'].map(x=>[x,x])],'filter','Office class')}</div><div id="officebody">${officeBody()}</div>`
@@ -1174,6 +1205,8 @@ function importCSV(k){
  };input.click()
 }
 function stamp(){return indiaNow().slice(0,16).replace('T',' ')+' IST'}
+let earlyTimer;
+function early(){if(earlyTimer)return;earlyTimer=setTimeout(()=>{earlyTimer=0;if(!busy)return;try{model=buildModel(parts);settings.m=model.period;$('loader')?.remove();render();let c=Object.keys(feeds).filter(k=>state[k].mode==='Live').length;toast('Baaki sheets load ho rahi hain… '+c+' / '+Object.keys(feeds).length)}catch(e){}},400)}
 async function sync(force=false){
  if(busy)return toast('Refresh already running');
  busy=true;$('actions').innerHTML=statusButton();let init=!synced,old={...parts},ok={},failed={},start=Date.now();
@@ -1185,7 +1218,9 @@ async function sync(force=false){
    try{
     let res=await fetch(url(k),{mode:'cors',cache:'no-store',credentials:'omit',signal:controller.signal});
     check(res.ok,'HTTP '+res.status);let text=await res.text();
-    let parsed=readSource(k,csvParse(text));ok[k]=parsed
+    let parsed=readSource(k,csvParse(text));ok[k]=parsed;
+    if(init){parts[k]=parsed;state[k]={mode:'Live',time:stamp(),attempt:start};
+     if(['office','idmap','rev','sdt','cur'].every(x=>ok[x]))early()}
    }catch(e){failed[k]=e.name==='AbortError'?'Timed out':e.message}finally{clearTimeout(timer);if(init&&$('loader')){let c=Object.keys(ok).length+Object.keys(failed).length;$('ldbar').style.width=c/keys.length*100+'%';$('ldtext').textContent=c+' / '+keys.length+' sheets · '+feeds[k][0]}}
   }));
   let now=stamp(),next={...parts};for(let k of keys)if(state[k].mode!=='Imported'&&ok[k])next[k]=ok[k];
