@@ -405,8 +405,17 @@ body.dark .panel table thead th{background:#1b2f4d;color:#dbe8ff}body.dark .pane
 .bars{display:flex;align-items:flex-end;gap:4px}.bars div{flex:1;text-align:center;font-size:10px}.bars i{display:block;background:linear-gradient(#3b82d6,#133660);border-radius:4px 4px 0 0}.bars em,.bars small{display:block;font-style:normal}
 .ot{overflow-x:auto;padding:0 12px 12px}.ot table{width:100%;border-collapse:collapse;background:#fff}.ot th{background:#133660;color:#fff;padding:8px}.ot td{padding:7px;text-align:right;border:1px solid #d5deea}.ot td:first-child{text-align:left;font-weight:600}.ot tr:nth-last-child(-n+2) td{background:#e4edfb;font-weight:700}
 .srcline select{padding:6px;border-radius:8px}
+
+.panel .heading{background:var(--h)!important}.panel table thead th{background:color-mix(in srgb,var(--h) 16%,#fff)!important;color:#111827!important;border-bottom:3px solid var(--h)!important}
+.panel .heading .tools button{background:#fff;color:#1f2937;border:0}.panel .heading .tools button.ex0,#profile .pact .ex0{background:#d32f2f;color:#fff}.panel .heading .tools button.ex1,#profile .pact .ex1{background:#f59e0b;color:#111}.panel .heading .tools button.ex2,#profile .pact .ex2{background:#2e7d32;color:#fff}
+button.export.ex0{color:#c62828}button.export.ex1{color:#b45309}button.export.ex2{color:#2e7d32}
+nav button.poa{background:#f2b705;color:#111827;border-radius:8px;height:36px;align-self:center;font-weight:700}
+#profile .phead{display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;background:#133660;color:#fff;padding:16px;border-bottom:4px solid #f2b705}#profile .phead h2,#profile .phead p{margin:0;color:#fff}
+#profile .pact{display:flex;flex-direction:row;gap:8px}#profile .pact button{height:36px;padding:0 14px;border:0;border-radius:8px;background:#fff;color:#133660}
+#profile .oc,#profile .ch{border-top-color:var(--c)}#profile .oc b{color:var(--c);display:block}#profile .ch h3{color:var(--c)}#profile .bars i{background:var(--c)}
+.oc em{float:right;font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px}.h.good{background:#d4f2e2;color:#05603f}.h.watch{background:#fff0c2;color:#7c4a03}.h.low{background:#ffdfdd;color:#99212b}.h.na{display:none}
+.legend{margin:0;padding:0 14px;font-size:12px;color:#475569}.pfind{padding:14px}.pfind input{width:100%;padding:12px;border:2px solid #133660;border-radius:10px;background:#fff;color:#111}#plist{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin-top:10px}#plist button{height:auto;padding:10px;display:block;text-align:left;background:#fff;border:1px solid #d5deea;color:#14213d}#plist span{display:block;font-size:12px;font-weight:400;color:#64748b}
 </style>
-</head>
 <body data-layout="month">
 <header><div class="shell mast">
  <a href="#revenue" class="brand" id="brand" aria-label="Indore Region home">
@@ -416,7 +425,7 @@ body.dark .panel table thead th{background:#1b2f4d;color:#dbe8ff}body.dark .pane
  <nav id="nav" aria-label="Main sections"></nav>
  <div class="rightbar" id="actions"></div>
 </div></header>
-<div id="loader" role="status"><div class="box"><div class="spin"></div><b>Spreadsheet se data load ho raha hai…</b><div class="bar"><i id="ldbar"></i></div><div id="ldtext">Kripya pratiksha karein</div></div></div>
+<div id="loader" role="status"><div class="box"><div class="spin"></div><b>Loading data from spreadsheets…</b><div class="bar"><i id="ldbar"></i></div><div id="ldtext">Please wait</div></div></div>
 <main class="shell" id="screen"><div class="startup">Loading regional performance…</div></main>
 <footer class="shell"><span>Department of Posts &nbsp; / &nbsp; Indore Region</span><span id="footerInfo">FY 2026–27</span></footer>
 <div id="menu" hidden></div><dialog id="modal"></dialog><div id="toast" role="status"></div>
@@ -735,20 +744,20 @@ function workbook(list){
 function pagesFor(list){let pages=[];for(let s of list)for(let i=0;i<s.rows.length;i+=32)pages.push([s,i]);return pages}
 function ascii(v){return String(v).replaceAll('₹','Rs ').replace(/[–—]/g,'-').replaceAll('·',' / ').replaceAll('−','-').replace(/[^ -~]/g,' ')}
 function drawSheet(page,no,count,box,txt){
- let [s,start]=page,rows=s.rows.slice(start,start+32);
+ let [s,start]=page,hc=(s.color||'#1f4e89').slice(1),rows=s.rows.slice(start,start+32);
  let keep=s.head.map((_,i)=>i).filter(i=>!i||s.rows.some(r=>r[i]!=null));
  let show=(v,i)=>v==null?'-':typeof v==='number'?n(v,s.per.includes(i)?1:s.dec.includes(i)?s.precision:s.rs.includes(i)?2:0)+(s.per.includes(i)?'%':''):ascii(v);
  let w=keep.map((i,k)=>Math.min(40,Math.max(k?9:18,...ascii(s.head[i]).split(' ').map(x=>x.length+1),...s.rows.map(r=>show(r[i],i).length+1)))),tw=sum(w),xs=[20];
  w=w.map(x=>x*960/tw);w.forEach((x,k)=>xs.push(xs[k]+x));
  let mid=(x,wd,y,t,z,c,b)=>txt(x+Math.max(2,(wd-t.length*z*(b?.6:.53))/2),y,t,z,c,b);
- box(0,0,1000,707,'ffffff');box(0,0,1000,58,'133660');box(0,58,1000,4,'f2b705');
+ box(0,0,1000,707,'ffffff');box(0,0,1000,58,hc);box(0,58,1000,4,'f2b705');
  txt(20,26,'DEPARTMENT OF POSTS  |  INDORE REGION',11,'f2d27a',true);txt(20,47,ascii(s.name),18,'ffffff',true);
  txt(20,81,ascii(s.caption),10.5,'133660',true);
  let top=92,hh=42,rh=Math.min(34,(668-top-hh)/Math.max(1,rows.length));
  let wrap=(t,m)=>ascii(t).split(' ').reduce((l,x)=>{let k=l.length-1;if(l[k]&&(l[k]+' '+x).length<=m)l[k]+=' '+x;else if(l[k])l.push(x);else l[k]=x;return l},['']);
- keep.forEach((i,k)=>{box(xs[k],top,w[k],hh,'1f5a9e','ffffff');let l=wrap(s.head[i],Math.max(4,Math.floor(w[k]/5.6))),z=Math.min(10,(w[k]-4)/(Math.max(...l.map(x=>x.length))*.6));l.forEach((t,j)=>mid(xs[k],w[k],top+hh/2-(l.length-1)*5.5+j*11+3,t,z,'ffffff',true))});
+ keep.forEach((i,k)=>{box(xs[k],top,w[k],hh,hc,'ffffff');let l=wrap(s.head[i],Math.max(4,Math.floor(w[k]/5.6))),z=Math.min(10,(w[k]-4)/(Math.max(...l.map(x=>x.length))*.6));l.forEach((t,j)=>mid(xs[k],w[k],top+hh/2-(l.length-1)*5.5+j*11+3,t,z,'ffffff',true))});
  rows.forEach((r,j)=>{let y=top+hh+j*rh,last=s.total&&start+j===s.rows.length-1;
-  keep.forEach((i,k)=>{let v=r[i],str=show(v,i),fill=last?'133660':j%2?'eef4fd':'ffffff',color=last?'ffffff':'14213d';
+  keep.forEach((i,k)=>{let v=r[i],str=show(v,i),fill=last?'263238':j%2?'eef4fd':'ffffff',color=last?'ffffff':'14213d';
   if(!last&&typeof v==='number'){if(s.ach.includes(i)){fill=v>=100?'d4f2e2':v>=90?'e3efff':v>=75?'fff0c2':'ffdfdd';color=v>=100?'05603f':v>=90?'214680':v>=75?'7c4a03':'99212b'}else if(s.per.includes(i))color=v<0?'b4232f':'05703f'}
   let z=Math.min(11,rh*.55,(w[k]-8)/Math.max(1,str.length*.6));box(xs[k],y,w[k],rh,fill,'b9c8de');txt(xs[k]+4,y+rh/2+z*.35,str,z,color,last||!k,k?w[k]-8:0)})});
  txt(20,694,'Generated '+niceDate(today()),8.5,'64748b',false);txt(915,694,'Page '+no+' / '+count,8.5,'64748b',false)
@@ -811,7 +820,7 @@ const pc=(a,d=1)=>a==null?'—':n(a,d)+'%',money=(x,d=4)=>x==null?'—':('₹'+n
 const pill=(s,c='grey')=>`<span class="pill ${c}">${s}</span>`;
 const button=(label,click,icon,cls='',desc='')=>`<button class="${cls}" onclick="${click}" ${desc?'title="'+esc(desc)+'" aria-label="'+esc(desc)+'"':''}>${icon?ic(icon):''}${label}</button>`;
 const smallBtn=(i,fn,label)=>button('',fn,i,'square',label);
-const exBtn=(idx=-1)=>['PDF','JPEG','Excel'].map((x,j)=>button(x,`downloadReport(${idx},${j})`,['pdf','image','table'][j],'sm export')).join('');
+const exBtn=(idx=-1)=>['PDF','JPEG','Excel'].map((x,j)=>button(x,`downloadReport(${idx},${j})`,['pdf','image','table'][j],'sm export ex'+j)).join('');
 const tabs=['Revenue','Articles','POSB','CCS','Offices'],tabI=['revenue','articles','posb','ccs','offices'];
 const titles=['Revenue performance','Article performance','Savings bank','Citizen services','Post office details'];
 let settings={tab:0,m:null,d:'',v:'',sd:false,unit:'',mode:'vertical',query:'',officeType:'',page:0},model,sheets=[],sorted={},full=-1;
@@ -958,7 +967,7 @@ function table(name,head,rows,opts={}){
  let s={name,caption,head,rows,per:[],dec:[],rs:[],ach:[],em:[],rule:[],note:'',precision:4,icon:'table',...opts};
  if(!rows.length)return `<article class="blank"><b>${esc(name)}</b><p>No entries for this selection.</p></article>`;
  sheets.push(s);
- return `<article class="panel ${s.v||''} ${s.groups?'responsive':''}" id="panel-${idx}"><div class="heading"><span class="symbol">${ic(s.icon,21)}</span><div class="hgroup"><h2>${esc(name)}</h2>${s.tag?pill(esc(s.tag)) :''}</div><div class="tools">${s.dec.length?'<span class="currency">₹ crore</span>':''}${exBtn(idx)}${smallBtn('full',`maximize(${idx})`,'Expand table')}</div></div>
+ return `<article style="--h:${s.color||'#1f4e89'}" class="panel ${s.v||''} ${s.groups?'responsive':''}" id="panel-${idx}"><div class="heading"><span class="symbol">${ic(s.icon,21)}</span><div class="hgroup"><h2>${esc(name)}</h2>${s.tag?pill(esc(s.tag)) :''}</div><div class="tools">${s.dec.length?'<span class="currency">₹ crore</span>':''}${exBtn(idx)}${smallBtn('full',`maximize(${idx})`,'Expand table')}</div></div>
  ${s.groups?`<div class="narrow"><button data-kind="month" onclick="setLayout('month')">${monthName(m)}</button><button data-kind="ytd" onclick="setLayout('ytd')">Year to date</button><button data-kind="all" onclick="setLayout('all')">All columns</button></div>`:''}
  <div class="scroll" tabindex="0" id="grid-${idx}">${grid(s,idx)}</div>
  ${s.note?`<div class="footnote">${ic('info',15)}<span>${esc(s.note)}</span></div>`:''}</article>`
@@ -1078,37 +1087,28 @@ function days(m,pop){
  for(let d=1;d<=b;d++){let w=new Date(y,a-1,d).getDay(),dt=m+'-'+z(d);if(dt>=today())break;if(w&&(!pop||w!==6)&&!HOL.includes(dt))n++}return n
 }
 function ccsView(){
- const m=settings.m,U=units(),ds=std();
- let tv=total([(metricValue(U,'aad',m)??0)*rates.aad/CR,(metricValue(U,'popRs',m)??0)/CR,settings.sd?0:(metricValue(ds,'pm',m)??0)*rates.pmegp/CR]);let s=packCards([['wallet','CCS revenue',kcr(tv||null),'Aadhaar + POPSK'+(settings.sd?' (PMEGP division level)':' + PMEGP')],['ccs','Aadhaar',n(metricValue(U,'aad',m)),'Transactions'],['globe','POPSK',n(metricValue(U,'pop',m)),'Passport + PCC'],['file','PMEGP',n(metricValue(ds,'pm',m)),'Division inspections']])+basis(['CCS'])+sectionControl();
- const parts3=(ls,mm)=>{let a=metricValue(ls,'aad',mm),p=metricValue(ls,'popRs',mm),q=ls.some(u=>u.sd)?null:metricValue(ls,'pm',mm);return [a==null?null:a*rates.aad/CR,p==null?null:p/CR,q==null?null:q*rates.pmegp/CR]};
- const serviceLine=(name,ls)=>{let x=parts3(ls,m),t=total(x),old=total(parts3(ls,prev(m)));return [name,metricValue(ls,'aad',m),x[0],metricValue(ls,'pop',m),x[1],ls.some(u=>u.sd)?null:metricValue(ls,'pm',m),x[2],t,old,gr(t,old)]};
- s+=table('CCS revenue (Aadhaar + POPSK + PMEGP)',[which(),'Aadhaar txn','Aadhaar revenue','POPSK txn','POPSK revenue','PMEGP units','PMEGP revenue','Total CCS','Previous month','MoM %'],[...U.map(u=>serviceLine(unitName(u),[u])),serviceLine('Total',U)],{dec:[2,4,6,7,8],per:[9],em:[7],total:true,icon:'ccs',note:'Aadhaar ₹'+rates.aad+', Passport ₹'+rates.passport+', PCC ₹'+rates.pcc+', PMEGP ₹'+rates.pmegp+' per unit. PMEGP is division level only.'});
- for(let k of ['aad','pop']){
-  let pass=k==='pop',goal=pass?50:30,nm=pass?'POPSK':'Aadhaar';
-  const line=(name,ls)=>{let c=centreCount(ls,k,m),yr=c*goal*M.reduce((t,x)=>t+fullDays(x,pass),0),mt=c*goal*fullDays(m,pass),a=metricValue(ls,k,m),pt=c*goal*through(m).reduce((t,x)=>t+days(x,pass),0),td=total(through(m).map(x=>metricValue(ls,k,x))),p=prev(m),av=avgDay(ls,k,m),pv=p?avgDay(ls,k,p):null;
-   return [name,c||null,yr||null,mt||null,a,pct(a,mt),pt||null,td,pct(td,pt),av,pv,gr(av,pv)]};
-  s+=table(nm+' target and achievement',[which(),'Centres','Yearly target','Monthly target','Month achievement','Month Ach. %','Proportionate target till date','Achievement till date','Till date Ach. %','Avg / centre / day','Last month avg','Avg growth %'],[...U.map(u=>line(unitName(u),[u])),line('Total',U)],{tag:lab(m),icon:pass?'globe':'ccs',links:clickRow(U),per:[5,8,11],ach:[5,8],em:[4,7],total:true,note:goal+' transactions per centre per working day ('+(pass?'Monday to Friday':'Monday to Saturday')+', holidays excluded).'})
- }
- let line=(name,ls)=>{let a=metricValue(ls,'pm',m),p=metricValue(ls,'pm',prev(m)),y=metricValue(ls,'pm',lastYear(m));return [name,a,total(through(m).map(mm=>metricValue(ls,'pm',mm))),p,change(a,p,m),y,change(a,y,m)]};
- return s+table('PMEGP inspections',['Division','Month','YTD total','Prev. month','MoM %','Last year','YoY %'],[...ds.map(u=>line(u.name,[u])),line('Total',ds)],{icon:'file',per:[4,6],tag:'Division only',total:true,note:'PMEGP inspections are excluded from the current CCS revenue model.'})
+ const keep=settings.m,has=(k,x)=>(metricValue(std(),k,x)||0)>0,ks=['aad','pop'].filter(k=>through(keep).some(x=>has(k,x)));
+ const m=through(keep).filter(x=>ks.every(k=>has(k,x))).at(-1)||keep,p=prev(m),ly=lastYear(m),U=units(),ds=std(),mo=lab(m);
+ const pick='<div class="srcline"><label><b>Select month: </b><select onchange="setFilter(\'m\',this.value)">'+M.filter(x=>x<=model.period).map(x=>'<option value="'+x+'"'+(x===keep?' selected':'')+'>'+lab(x)+'</option>').join('')+'</select></label>'+(m!==keep?'<span class="warn">Data for '+lab(keep)+' is not available yet. Showing '+mo+'.</span>':'')+'</div>';
+ const cap=ctx()+' | '+mo+' | FY 2026-27';
+ const service=(nm,k,color)=>{let pass=k==='pop',goal=pass?50:30;
+  const line=(name,ls)=>{let c=centreCount(ls,k,m),t=c*goal*fullDays(m,pass)||null,a=metricValue(ls,k,m),y=metricValue(ls,k,ly),av=avgDay(ls,k,m),pv=p?avgDay(ls,k,p):null;return [name,t,a,pct(a,t),y,gr(a,y),av,pv,gr(av,pv)]};
+  return table(nm+' performance - '+mo,[which(),'Month target','Achievement','Achievement %','Same month last year','YoY growth %','Daily average per centre','Last month average','Average growth %'],[...U.map(u=>line(unitName(u),[u])),line('Total',U)],{color,caption:cap,rs:[6,7],per:[3,5,8],ach:[3],total:true,icon:pass?'globe':'ccs',note:'Target: '+goal+' transactions per centre per working day ('+(pass?'Monday to Friday':'Monday to Saturday')+').'})};
+ const pm=(ls,x)=>metricValue(ls,'pm',x),months=through(m);
+ const pmLine=(name,ls)=>[name,...months.map(x=>pm(ls,x)),total(months.map(x=>pm(ls,x)))];
+ const money3=(ls,x)=>{let a=metricValue(ls,'aad',x),r=metricValue(ls,'popRs',x),q=ls.some(u=>u.sd)?null:pm(ls,x);return [a==null?null:a*rates.aad,r,q==null?null:q*rates.pmegp]};
+ const revLine=(name,ls)=>{let v=money3(ls,m);return [name,metricValue(ls,'aad',m),v[0],metricValue(ls,'pop',m),v[1],ls.some(u=>u.sd)?null:pm(ls,m),v[2],total(v)]};
+ const now=money3(ds,m);
+ return pick+packCards([['ccs','Aadhaar transactions',n(metricValue(U,'aad',m)),mo],['globe','POPSK transactions',n(metricValue(U,'pop',m)),mo],['file','PMEGP inspections',n(pm(ds,m)),mo],['wallet','Estimated CCS revenue',total(now)==null?'—':'₹'+n(total(now)),mo]])
+  +service('Aadhaar','aad','#00695c')+service('POPSK','pop','#6a1b9a')
+  +table('PMEGP inspections month-wise',['Division',...months.map(lab),'Total'],[...ds.map(u=>pmLine(u.name,[u])),pmLine('Total',ds)],{color:'#bf5b04',caption:cap,total:true,icon:'file'})
+  +pick+table('Estimated CCS revenue - '+mo,[which(),'Aadhaar txn','Aadhaar revenue ₹','POPSK txn','POPSK revenue ₹','PMEGP units','PMEGP revenue ₹','Total revenue ₹'],[...U.map(u=>revLine(unitName(u),[u])),revLine('Total',U)],{color:'#1b5e20',caption:cap,rs:[2,4,6,7],total:true,icon:'wallet',em:[7],note:'Aadhaar revenue is estimated at ₹'+rates.aad+' per transaction, based on last year’s report. Passport ₹'+rates.passport+', PCC ₹'+rates.pcc+', PMEGP ₹'+rates.pmegp+' per unit (PMEGP is available at division level only).'})
+  +table('Month-wise CCS transactions',['Month','Aadhaar txn','POPSK txn','PMEGP inspections','Estimated revenue ₹'],months.map(x=>[lab(x),metricValue(U,'aad',x),metricValue(U,'pop',x),pm(ds,x),total(money3(ds,x))]),{color:'#1f4e89',caption:cap,rs:[4],icon:'table'})
 }
-const ccsBase=ccsView;
-ccsView=function(){
- const keep=settings.m,has=(k,m)=>(metricValue(std(),k,m)||0)>0,ks=['aad','pop'].filter(k=>through(keep).some(m=>has(k,m)));
- const m=through(keep).filter(m=>ks.every(k=>has(k,m))).at(-1)||keep;
- const src=['aad','popsk','pmegp'].map(k=>{let e=state[k]?.error;return '<span class="'+(e?'bad':'')+'">'+esc(feeds[k][0])+': '+esc(e?'Error - '+e:parts[k]?.last?'data '+lab(parts[k].last)+' tak':'data nahi mila')+'</span>'}).join('');
- const info='<div class="srcline"><label><b>Month: </b><select onchange="setFilter(\'m\',this.value)">'+M.filter(x=>x<=model.period).map(x=>'<option value="'+x+'"'+(x===keep?' selected':'')+'>'+lab(x)+'</option>').join('')+'</select></label>'+src+(m!==keep?'<span class="warn">'+lab(keep)+' ke Aadhaar/POPSK txn abhi sheet mein nahi hain, '+lab(m)+' dikhaya ja raha hai</span>':'')+'</div>';
- settings.m=m;
- try{
-  const U=units(),v=(k,mm)=>metricValue(U,k,mm);
-  const trend=through(m).map(mm=>{let p=prev(mm)||(+mm.slice(0,4))+'-03',y=lastYear(mm);return [lab(mm),v('aad',mm),gr(v('aad',mm),v('aad',p)),v('aad',y),gr(v('aad',mm),v('aad',y)),v('passport',mm),v('pcc',mm),v('pop',mm),gr(v('pop',mm),v('pop',p)),v('pop',y),gr(v('pop',mm),v('pop',y))]});
-  const list=[...model.offices.values()].filter(o=>(!settings.d||o.d===settings.d)&&(!settings.unit||o.u.id===settings.unit)),links={};
-  const centres=list.map(o=>{let p=prev(m),r=[o.name+' ('+o.id+')',title(o.d)];for(let k of ['aad','pop']){let g=mm=>mm?o.activity[mm]?.[k]??null:null,av=mm=>g(mm)==null||!days(mm,k==='pop')?null:g(mm)/days(mm,k==='pop');r.push(g(m),av(m),av(p),gr(av(m),av(p)),total(through(m).map(g)))}links[r[0]]=`showOffice('${o.id}')`;return r}).filter(r=>r[6]!=null||r[11]!=null).sort((a,b)=>(b[2]??0)-(a[2]??0));
-  return info+ccsBase()
-   +table('CCS month-wise trend (MoM and YoY)',['Month','Aadhaar','Aadhaar MoM %','Aadhaar last year','Aadhaar YoY %','Passport','PCC','POPSK','POPSK MoM %','POPSK last year','POPSK YoY %'],trend,{per:[2,4,8,10],icon:'ccs'})
-   +table('CCS centre-wise monitoring',['Centre','Division','Aadhaar','Aadhaar avg / day','Aadhaar last avg','Aadhaar growth %','Aadhaar till date','POPSK','POPSK avg / day','POPSK last avg','POPSK growth %','POPSK till date'],centres,{per:[5,10],links,icon:'offices'})
- }finally{settings.m=keep}
-};
+function openFinder(){let el=$('profile')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'profile'}));
+ el.innerHTML='<div class="sheet"><div class="phead"><div><h2>Post Office Analysis</h2><p>Search an office to open its health card</p></div><div class="pact"><button onclick="this.closest(\'#profile\').remove()">Close ✕</button></div></div><div class="pfind"><input id="pq" placeholder="Type office name or ID" oninput="findList(this.value)"><div id="plist"></div></div></div>';findList('');$('pq').focus()}
+function findList(q){let k=norm(q);$('plist').innerHTML=[...model.offices.values()].filter(o=>norm(o.name+o.id).includes(k)).slice(0,40).map(o=>'<button onclick="showOffice(\''+esc(o.id)+'\')"><b>'+esc(o.name)+'</b><span>'+esc(o.id+' · '+title(o.d)+' · '+o.cls)+'</span></button>').join('')||'<p>No matching office. Please wait if data is still loading.</p>'}
+function health(vals,ms){let have=ms.map((x,i)=>[x,vals[i]]).filter(([x,v])=>v!=null&&x<model.current);if(have.length<2)return ['na','No rating'];let last=have.at(-1),base=have.slice(-4,-1),r=last[1]/(sum(base.map(b=>b[1]))/base.length)*100;return r>=100?['good','Good']:r>=90?['watch','Watch']:['low','Low']}
 function fullDays(m,pass){let y=+m.slice(0,4),a=+m.slice(5),c=0;for(let d=1;d<=new Date(y,a,0).getDate();d++){let w=new Date(y,a-1,d).getDay();if(w&&(!pass||w!==6)&&!HOL.includes(m+'-'+z(d)))c++}return c}
 function centreCount(ls,k,m){return [...model.offices.values()].filter(o=>ls.some(u=>u.sd?o.u.id===u.id:o.d===u.d)&&through(m).some(x=>o.activity[x]?.[k]!=null)).length}
 function avgDay(ls,k,m){let a=metricValue(ls,k,m),c=centreCount(ls,k,m),d=days(m,k==='pop');return a==null||!c||!d?null:a/c/d}
@@ -1116,17 +1116,18 @@ let profile;
 function showOffice(oid){
  let o=model.offices.get(oid);if(!o)return toast('Office not found');
  let ms=M.filter(x=>x<=model.period),g=(x,k)=>o.activity[x]?.[k]??null;
- let keys=[['MO','MO'],['PARCEL','Parcel'],['IRGB','IRGB'],['open','Opened'],['close','Closed'],['POSB','Net add.'],['aad','Aadhaar'],['pop','POPSK']].filter(([k])=>ms.some(x=>g(x,k)!=null));
+ let keys=[['MO','Mail (MO)'],['PARCEL','Parcel'],['IRGB','IR & GB'],['open','POSB accounts opened'],['close','POSB accounts closed'],['POSB','POSB net addition'],['aad','Aadhaar'],['pop','POPSK']].filter(([k])=>ms.some(x=>g(x,k)!=null));
  let post=x=>total(CV.map(v=>g(x,v+'r')));
  let rows=ms.map(x=>[lab(x),...keys.map(([k])=>g(x,k)),post(x)]);
  let col=i=>rows.map(r=>r[i]).filter(v=>v!=null),n2=keys.length+1;
  let sumRow=['Total till date'],avgRow=['Monthly average'];
  for(let i=1;i<=n2;i++){let c=col(i);sumRow.push(c.length?sum(c):null);avgRow.push(c.length?Math.round(sum(c)/c.length):null)}
  profile={name:o.name+' ('+o.id+')',caption:title(o.d)+' Division | '+o.u.name+' | '+o.cls+' | April to '+lab(model.period),head:['Month',...keys.map(k=>k[1]),'APT postage (Rs)'],rows:[...rows,avgRow,sumRow],per:[],dec:[],rs:[n2],ach:[],em:[],rule:[],note:'',precision:4,total:true};
- let cards=keys.map(([k,label],i)=>'<div class="oc"><span>'+label+(k==='aad'||k==='pop'?' txn':'')+'</span><b>'+n(sumRow[i+1])+'</b><small>avg '+n(avgRow[i+1])+' / month</small></div>').join('');
- let charts=keys.map(([k,label],i)=>{if(['open','close','POSB'].includes(k))return '';let top=Math.max(1,...col(i+1));return '<div class="ch"><h3>'+label+' month trend</h3><div class="bars">'+rows.map(r=>'<div><small>'+(r[i+1]==null?'':n(r[i+1]))+'</small><i style="height:'+((r[i+1]||0)/top*90)+'px"></i><em>'+r[0].slice(0,3)+'</em></div>').join('')+'</div></div>'}).join('');
+ const HUE={MO:'#1565c0',PARCEL:'#e65100',IRGB:'#6a1b9a',open:'#2e7d32',close:'#c62828',POSB:'#00838f',aad:'#00695c',pop:'#ad1457'};
+ let cards=keys.map(([k,label],i)=>'<div class="oc" style="--c:'+HUE[k]+'"><em class="h '+(k==='close'?'na':health(rows.map(r=>r[i+1]),ms)[0])+'">'+health(rows.map(r=>r[i+1]),ms)[1]+'</em><span>'+label+(k==='aad'||k==='pop'?' txn':'')+'</span><b>'+n(sumRow[i+1])+'</b><small>avg '+n(avgRow[i+1])+' / month</small></div>').join('');
+ let charts=keys.map(([k,label],i)=>{if(['open','close','POSB'].includes(k))return '';let top=Math.max(1,...col(i+1));return '<div class="ch" style="--c:'+HUE[k]+'"><h3>'+label+' month trend</h3><div class="bars">'+rows.map(r=>'<div><small>'+(r[i+1]==null?'':n(r[i+1]))+'</small><i style="height:'+((r[i+1]||0)/top*90)+'px"></i><em>'+r[0].slice(0,3)+'</em></div>').join('')+'</div></div>'}).join('');
  let el=$('profile')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'profile'}));
- el.innerHTML='<div class="sheet"><header><div><h2>'+esc(profile.name)+'</h2><p>'+esc(profile.caption)+'</p></div><div>'+['PDF','JPEG','Excel'].map((x,j)=>'<button onclick="saveList([profile],'+j+',\'Office_'+esc(o.id)+'\')">'+x+'</button>').join('')+'<button onclick="this.closest(\'#profile\').remove()">Close ✕</button></div></header><div class="ocs">'+cards+'</div><div class="chs">'+charts+'</div><div class="ot"><table><thead><tr>'+profile.head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+profile.rows.map(r=>'<tr>'+r.map((v,i)=>'<td>'+(i?n(v):esc(v))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>'
+ el.innerHTML='<div class="sheet"><div class="phead"><div><h2>'+esc(profile.name)+'</h2><p>'+esc(profile.caption)+'</p></div><div class="pact">'+['PDF','JPEG','Excel'].map((x,j)=>'<button class="ex'+j+'" onclick="saveList([profile],'+j+',\'Office_'+esc(o.id)+'\')">'+x+'</button>').join('')+'<button onclick="this.closest(\'#profile\').remove()">Close ✕</button></div></div><div class="ocs">'+cards+'</div><p class="legend">Health rating: latest completed month compared with the previous three-month average. Good: 100% or more, Watch: 90 to 99%, Low: below 90% (for closures, a higher figure is not favourable).</p><div class="chs">'+charts+'</div><div class="ot"><table><thead><tr>'+profile.head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+profile.rows.map(r=>'<tr>'+r.map((v,i)=>'<td>'+(i?n(v):esc(v))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>'
 }
 function findOffices(){
  let q=norm(settings.query),m=settings.m,ret=[];
@@ -1159,7 +1160,7 @@ function render(){
  if(full>=0)maximize(-1);
  closeMenu();sheets=[];
  document.title=titles[t]+' · Indore Region';
- $('nav').innerHTML=tabs.map((x,i)=>`<button onclick="go(${i})" aria-current="${i===t?'page':'false'}">${ic(tabI[i],18)}${x}</button>`).join('');
+ $('nav').innerHTML=tabs.map((x,i)=>`<button onclick="go(${i})" aria-current="${i===t?'page':'false'}">${ic(tabI[i],18)}${x}</button>`).join('')+`<button class="poa" onclick="openFinder()">${ic('offices',18)}Post Office Analysis</button>`;
  $('actions').innerHTML=statusButton();
  let titleBar=`<div class="titlebar"><div class="title"><h1>${titles[t]}</h1><span>FY 2026–27</span></div><div class="filters">${t===5?'':makeFilters()}</div></div>`;
  $('screen').innerHTML=titleBar+[revView,countView,posbView,ccsView,officeView][t]();
@@ -1206,7 +1207,7 @@ function importCSV(k){
 }
 function stamp(){return indiaNow().slice(0,16).replace('T',' ')+' IST'}
 let earlyTimer;
-function early(){if(earlyTimer)return;earlyTimer=setTimeout(()=>{earlyTimer=0;if(!busy)return;try{model=buildModel(parts);settings.m=model.period;$('loader')?.remove();render();let c=Object.keys(feeds).filter(k=>state[k].mode==='Live').length;toast('Baaki sheets load ho rahi hain… '+c+' / '+Object.keys(feeds).length)}catch(e){}},400)}
+function early(){if(earlyTimer)return;earlyTimer=setTimeout(()=>{earlyTimer=0;if(!busy)return;try{model=buildModel(parts);settings.m=model.period;$('loader')?.remove();render();let c=Object.keys(feeds).filter(k=>state[k].mode==='Live').length;toast('Loading remaining sheets… '+c+' / '+Object.keys(feeds).length)}catch(e){}},400)}
 async function sync(force=false){
  if(busy)return toast('Refresh already running');
  busy=true;$('actions').innerHTML=statusButton();let init=!synced,old={...parts},ok={},failed={},start=Date.now();
