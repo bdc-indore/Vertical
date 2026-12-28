@@ -384,6 +384,17 @@ body.focused #menu{z-index:90}
 .monthPair:hover{background:color-mix(in srgb,var(--light) 55%,transparent)}
 @media(max-width:800px){.legend{margin:0;gap:10px;width:100%}.legend b{font-size:11px}.plot{padding:13px 11px 36px 48px}.plotbody{height:140px}.gridline span{font-size:10px;right:calc(100% + 5px)}.monthPair span{font-size:10px}.monthPair{gap:2px}.barcol{width:32%;border-radius:2px 2px 0 0}}
 
+
+/* loader */
+#loader{position:fixed;inset:0;z-index:999;background:rgba(9,28,56,.86);display:grid;place-items:center;color:#fff;text-align:center}
+#loader .box{width:min(360px,86vw)}#loader .spin{width:52px;height:52px;margin:0 auto 16px;border:5px solid #ffffff33;border-top-color:#f2b705;border-radius:50%;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+#loader .bar{height:8px;background:#ffffff26;border-radius:8px;overflow:hidden;margin:12px 0}#loader i{display:block;height:100%;width:0;background:#f2b705;transition:width .3s}
+/* tables */
+.panel{border-radius:14px;overflow:hidden;box-shadow:0 4px 16px #13366018}.panel .heading{background:linear-gradient(90deg,#133660,#1f5a9e);color:#fff;padding:10px 14px}.panel .heading h2,.panel .heading .symbol,.panel .heading .currency{color:#fff}
+.panel table thead th{background:#e4edfb;color:#133660;border-bottom:3px solid #f2b705}.panel table thead th button{color:inherit}
+.panel tbody tr:nth-child(even) td{background:#f5f8fe}.panel tbody tr:hover td{background:#fff5d6}.panel tbody tr.total td{background:#133660;color:#fff;font-weight:700}.panel tbody tr.total td *{color:#fff;background:transparent}
+body.dark .panel table thead th{background:#1b2f4d;color:#dbe8ff}body.dark .panel tbody tr:nth-child(even) td,body.dark .panel tbody tr:hover td{background:#17263d}
+.srcline{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.srcline span{padding:6px 12px;border-radius:20px;background:#e4edfb;color:#133660;font-size:13px;font-weight:600}.srcline .bad{background:#ffdfdd;color:#99212b}.srcline .warn{background:#fff0c2;color:#7c4a03}
 </style>
 </head>
 <body data-layout="month">
@@ -395,6 +406,7 @@ body.focused #menu{z-index:90}
  <nav id="nav" aria-label="Main sections"></nav>
  <div class="rightbar" id="actions"></div>
 </div></header>
+<div id="loader" role="status"><div class="box"><div class="spin"></div><b>Spreadsheet se data load ho raha hai…</b><div class="bar"><i id="ldbar"></i></div><div id="ldtext">Kripya pratiksha karein</div></div></div>
 <main class="shell" id="screen"><div class="startup">Loading regional performance…</div></main>
 <footer class="shell"><span>Department of Posts &nbsp; / &nbsp; Indore Region</span><span id="footerInfo">FY 2026–27</span></footer>
 <div id="menu" hidden></div><dialog id="modal"></dialog><div id="toast" role="status"></div>
@@ -710,33 +722,27 @@ function workbook(list){
  files.push(['xl/worksheets/sheet'+(j+1)+'.xml','<worksheet xmlns="'+ns+'"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="3" topLeftCell="B4" state="frozen"/></sheetView></sheetViews><cols>'+s.head.map((h,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+(!i?44:Math.min(42,Math.max(18,h.length+2,...s.rows.map(r=>typeof r[i]==='string'?r[i].length+3:0))))+'" customWidth="1"/>').join('')+'</cols><sheetData>'+rr.map((r,k)=>'<row r="'+(k+1)+'" ht="'+(k===1?50:k===2?40:k===0?28:30)+'" customHeight="1">'+r.map((v,i)=>{let p=s.per.includes(i),d=s.dec.includes(i)||s.rs.includes(i),end=s.total&&k===rr.length-1,num=typeof v==='number',st=k===0?1:k===1?13:k===2?(i<5?2:3):end?p?11:d?10:9:!num?0:p?s.ach.includes(i)?v>=100?6:v>=90?4+1:v>=75?7:8:5:d?4:12;return '<c r="'+ref(i)+(k+1)+'" s="'+st+'" '+(num?'t="n"><v>'+(p?v/100:v)+'</v>':'t="inlineStr"><is><t>'+esc(v??'—')+'</t></is>')+'</c>'}).join('')+'</row>').join('')+'</sheetData><mergeCells count="2"><mergeCell ref="A1:'+last+'1"/><mergeCell ref="A2:'+last+'2"/></mergeCells><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>'])});
  return archive(files)
 }
-function pagesFor(list){let pages=[];for(let s of list)for(let i=0;i<s.rows.length;i+=18)pages.push([s,i]);return pages}
+function pagesFor(list){let pages=[];for(let s of list)for(let i=0;i<s.rows.length;i+=32)pages.push([s,i]);return pages}
 function ascii(v){return String(v).replaceAll('₹','Rs ').replace(/[–—]/g,'-').replaceAll('·',' / ').replaceAll('−','-').replace(/[^ -~]/g,' ')}
 function drawSheet(page,no,count,box,txt){
- let [s,start]=page,rows=s.rows.slice(start,start+18);
- let mid=(y,t,z,c,b)=>txt(500-ascii(t).length*z*(b?.3:.26),y,t,z,c,b);
- let w=s.head.map((h,i)=>Math.min(47,Math.max(i?12:20,Math.ceil(ascii(h).length/2)+1,...rows.map(r=>typeof r[i]==='string'?ascii(r[i]).length+1:0)))),tw=sum(w),xs=[28];
- w=w.map(x=>x*944/tw);w.forEach((x,i)=>xs.push(xs[i]+x));
- box(0,0,1000,707,'ffffff');box(14,14,972,679,'ffffff','133660');
- mid(36,'GOVERNMENT OF INDIA  |  MINISTRY OF COMMUNICATIONS',10,'475569',true);
- mid(58,'DEPARTMENT OF POSTS',19,'8e1216',true);
- mid(76,'Office of the Postmaster General, Indore Region, Indore',11,'14213d',false);
- box(28,85,944,3,'a3161a');box(28,89,944,2,'f2b705');
- box(28,97,944,28,'133660');mid(116,s.name.toUpperCase(),13,'ffffff',true);
- txt(28,141,s.caption,11,'14213d',true);
- let hh=46,rh=Math.min(39,404/Math.max(1,rows.length));
+ let [s,start]=page,rows=s.rows.slice(start,start+32);
+ let keep=s.head.map((_,i)=>i).filter(i=>!i||s.rows.some(r=>r[i]!=null));
+ let show=(v,i)=>v==null?'-':typeof v==='number'?n(v,s.per.includes(i)?1:s.dec.includes(i)?s.precision:s.rs.includes(i)?2:0)+(s.per.includes(i)?'%':''):ascii(v);
+ let w=keep.map((i,k)=>Math.min(40,Math.max(k?9:18,...ascii(s.head[i]).split(' ').map(x=>x.length+1),...s.rows.map(r=>show(r[i],i).length+1)))),tw=sum(w),xs=[20];
+ w=w.map(x=>x*960/tw);w.forEach((x,k)=>xs.push(xs[k]+x));
+ let mid=(x,wd,y,t,z,c,b)=>txt(x+Math.max(2,(wd-t.length*z*(b?.6:.53))/2),y,t,z,c,b);
+ box(0,0,1000,707,'ffffff');box(0,0,1000,58,'133660');box(0,58,1000,4,'f2b705');
+ txt(20,26,'DEPARTMENT OF POSTS  |  INDORE REGION',11,'f2d27a',true);txt(20,47,ascii(s.name),18,'ffffff',true);
+ txt(20,81,ascii(s.caption),10.5,'133660',true);
+ let top=92,hh=42,rh=Math.min(34,(668-top-hh)/Math.max(1,rows.length));
  let wrap=(t,m)=>ascii(t).split(' ').reduce((l,x)=>{let k=l.length-1;if(l[k]&&(l[k]+' '+x).length<=m)l[k]+=' '+x;else if(l[k])l.push(x);else l[k]=x;return l},['']);
- s.head.forEach((h,i)=>{box(xs[i],150,w[i],hh,'133660','ffffff');let l=wrap(h,Math.floor((w[i]-6)/5.6)),z=Math.min(10,(w[i]-6)/(Math.max(...l.map(x=>x.length))*.6));l.forEach((t,k)=>txt(xs[i]+Math.max(3,(w[i]-t.length*z*.58)/2),150+hh/2-(l.length-1)*6+k*12+3,t,z,'ffffff',true))});
- rows.forEach((r,k)=>{let y=150+hh+k*rh,last=s.total&&start+k===s.rows.length-1;
- r.forEach((v,i)=>{let p=s.per.includes(i),num=typeof v==='number',str=v==null?'-':num?n(v,p?2:s.dec.includes(i)?s.precision:s.rs.includes(i)?2:0)+(p?'%':''):ascii(v),bold=last||!i||p,fill=last?'dce7fc':k%2?'eef4fd':'ffffff',color='14213d';
- if(!last&&p&&num&&s.ach.includes(i)){fill=v>=100?'d4f2e2':v>=90?'e3efff':v>=75?'fff0c2':'ffdfdd';color=v>=100?'05603f':v>=90?'214680':v>=75?'7c4a03':'99212b'}
- let z=Math.min(10.5,(w[i]-9)/Math.max(1,str.length*.64));
- box(xs[i],y,w[i],rh,fill,'9fb1c9');txt(xs[i]+5,y+rh/2+z*.35,str,z,color,bold,num?w[i]-10:0)})});
- wrap(ascii(s.note),183).slice(0,4).forEach((line,k)=>txt(28,615+k*10,line,8.5,'475569',false));
- if(no===count||pages18(s,start))['Prepared by','Verified by','Approved by'].forEach((t,i)=>{let x=70+i*360;box(x,652,140,1,'14213d');txt(x+38,665,t,10,'14213d',true)});
- txt(28,686,'Generated on '+niceDate(today()),9,'64748b',false);txt(900,686,'Page '+no+' of '+count,9,'64748b',false)
+ keep.forEach((i,k)=>{box(xs[k],top,w[k],hh,'1f5a9e','ffffff');let l=wrap(s.head[i],Math.max(4,Math.floor(w[k]/5.6))),z=Math.min(10,(w[k]-4)/(Math.max(...l.map(x=>x.length))*.6));l.forEach((t,j)=>mid(xs[k],w[k],top+hh/2-(l.length-1)*5.5+j*11+3,t,z,'ffffff',true))});
+ rows.forEach((r,j)=>{let y=top+hh+j*rh,last=s.total&&start+j===s.rows.length-1;
+  keep.forEach((i,k)=>{let v=r[i],str=show(v,i),fill=last?'133660':j%2?'eef4fd':'ffffff',color=last?'ffffff':'14213d';
+  if(!last&&typeof v==='number'){if(s.ach.includes(i)){fill=v>=100?'d4f2e2':v>=90?'e3efff':v>=75?'fff0c2':'ffdfdd';color=v>=100?'05603f':v>=90?'214680':v>=75?'7c4a03':'99212b'}else if(s.per.includes(i))color=v<0?'b4232f':'05703f'}
+  let z=Math.min(11,rh*.55,(w[k]-8)/Math.max(1,str.length*.6));box(xs[k],y,w[k],rh,fill,'b9c8de');txt(xs[k]+4,y+rh/2+z*.35,str,z,color,last||!k,k?w[k]-8:0)})});
+ txt(20,694,'Generated '+niceDate(today()),8.5,'64748b',false);txt(915,694,'Page '+no+' / '+count,8.5,'64748b',false)
 }
-const pages18=(s,start)=>start+18>=s.rows.length;
 function pdfFile(list){
  let pages=pagesFor(list),obj=['','<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(5+i*2)+' 0 R').join(' ')+'] >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'],rgb=c=>c.match(/../g).map(x=>(parseInt(x,16)/255).toFixed(3)).join(' '),f=x=>x.toFixed(2);
  pages.forEach((page,i)=>{let a='0.5 w\n';
@@ -1075,6 +1081,22 @@ function ccsView(){
  let line=(name,ls)=>{let a=metricValue(ls,'pm',m),p=metricValue(ls,'pm',prev(m)),y=metricValue(ls,'pm',lastYear(m));return [name,a,total(through(m).map(mm=>metricValue(ls,'pm',mm))),p,change(a,p,m),y,change(a,y,m)]};
  return s+table('PMEGP inspections',['Division','Month','YTD total','Prev. month','MoM %','Last year','YoY %'],[...ds.map(u=>line(u.name,[u])),line('Total',ds)],{icon:'file',per:[4,6],tag:'Division only',total:true,note:'PMEGP inspections are excluded from the current CCS revenue model.'})
 }
+const ccsBase=ccsView;
+ccsView=function(){
+ const keep=settings.m,has=(k,m)=>(metricValue(std(),k,m)||0)>0,ks=['aad','pop'].filter(k=>through(keep).some(m=>has(k,m)));
+ const m=through(keep).filter(m=>ks.every(k=>has(k,m))).at(-1)||keep;
+ const src=['aad','popsk','pmegp'].map(k=>{let e=state[k]?.error;return '<span class="'+(e?'bad':'')+'">'+esc(feeds[k][0])+': '+esc(e?'Error - '+e:parts[k]?.last?'data '+lab(parts[k].last)+' tak':'data nahi mila')+'</span>'}).join('');
+ const info='<div class="srcline">'+src+(m!==keep?'<span class="warn">'+lab(keep)+' ke Aadhaar/POPSK txn abhi sheet mein nahi hain, '+lab(m)+' dikhaya ja raha hai</span>':'')+'</div>';
+ settings.m=m;
+ try{
+  const U=units(),v=(k,mm)=>metricValue(U,k,mm);
+  const trend=through(m).map(mm=>{let p=prev(mm)||(+mm.slice(0,4))+'-03',y=lastYear(mm);return [lab(mm),v('aad',mm),gr(v('aad',mm),v('aad',p)),v('aad',y),gr(v('aad',mm),v('aad',y)),v('passport',mm),v('pcc',mm),v('pop',mm),gr(v('pop',mm),v('pop',p)),v('pop',y),gr(v('pop',mm),v('pop',y))]});
+  const centres=[...model.offices.values()].filter(o=>(!settings.d||o.d===settings.d)&&(!settings.unit||o.u.id===settings.unit)).map(o=>{let g=(k,mm)=>o.activity[mm]?.[k]??null,p=prev(m)||m.slice(0,4)+'-03',y=lastYear(m),r=[o.name,title(o.d)];for(let k of ['aad','pop']){let a=g(k,m),b=g(k,p),c=g(k,y);r.push(a,b,gr(a,b),c,gr(a,c))}return r}).filter(r=>r[2]!=null||r[7]!=null).sort((a,b)=>(b[2]??0)-(a[2]??0));
+  return info+ccsBase()
+   +table('CCS month-wise trend (MoM and YoY)',['Month','Aadhaar','Aadhaar MoM %','Aadhaar last year','Aadhaar YoY %','Passport','PCC','POPSK','POPSK MoM %','POPSK last year','POPSK YoY %'],trend,{per:[2,4,8,10],icon:'ccs'})
+   +table('CCS centre-wise monitoring',['Centre','Division','Aadhaar','Aadhaar prev','Aadhaar MoM %','Aadhaar LY','Aadhaar YoY %','POPSK','POPSK prev','POPSK MoM %','POPSK LY','POPSK YoY %'],centres,{per:[4,6,9,11],icon:'offices'})
+ }finally{settings.m=keep}
+};
 function findOffices(){
  let q=norm(settings.query),m=settings.m,ret=[];
  for(let o of model.offices.values()){
@@ -1164,7 +1186,7 @@ async function sync(force=false){
     let res=await fetch(url(k),{mode:'cors',cache:'no-store',credentials:'omit',signal:controller.signal});
     check(res.ok,'HTTP '+res.status);let text=await res.text();
     let parsed=readSource(k,csvParse(text));ok[k]=parsed
-   }catch(e){failed[k]=e.name==='AbortError'?'Timed out':e.message}finally{clearTimeout(timer)}
+   }catch(e){failed[k]=e.name==='AbortError'?'Timed out':e.message}finally{clearTimeout(timer);if(init&&$('loader')){let c=Object.keys(ok).length+Object.keys(failed).length;$('ldbar').style.width=c/keys.length*100+'%';$('ldtext').textContent=c+' / '+keys.length+' sheets · '+feeds[k][0]}}
   }));
   let now=stamp(),next={...parts};for(let k of keys)if(state[k].mode!=='Imported'&&ok[k])next[k]=ok[k];
   let built=buildModel(next);
@@ -1178,7 +1200,7 @@ async function sync(force=false){
   if(force)toast(Object.keys(failed).length?'Some data could not be refreshed.':'Report updated')
  }catch(e){toast('Previous data retained · '+e.message)}
  finally{
-  synced=Date.now();busy=false;$('actions').innerHTML=statusButton();
+  synced=Date.now();busy=false;$('loader')?.remove();$('actions').innerHTML=statusButton();
   if(true){
    let sc=window.scrollY,focus=document.activeElement?.id,pos=focus==='search'?$('search').selectionStart:0,expanded=full;
    render();if(expanded>=0&&sheets[expanded])maximize(expanded);
@@ -1193,7 +1215,7 @@ async function startApp(){
  sync();setInterval(()=>{if(!document.hidden&&!busy)sync()},300000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy&&Date.now()-synced>=300000)sync()})
 }
-startApp().catch(e=>{$('screen').innerHTML='<article class="blank">Could not open the report. '+esc(e.message)+'</article>';console.error(e)});
+startApp().catch(e=>{$('loader')?.remove();$('screen').innerHTML='<article class="blank">Could not open the report. '+esc(e.message)+'</article>';console.error(e)});
 
 </script>
 </body></html>
