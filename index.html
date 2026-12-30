@@ -706,10 +706,11 @@ const feeds={
  sdt:['Revenue targets','2026target',618899765],
  ct:['Article & POSB targets','2026ACT',541534502],
  ly:['Previous year volumes','SDACCNM',972687075],
+ ot:['Office POSB targets','POSB Office Target Master',317766225],
  office:['RDN office master','rdn',876308579],
  idmap:['Office ID changes','OFFICE ID MERGE',109916711]
 };
-const url=k=>(k==='office'?RDN:IND)+feeds[k][2]+'&single=true&output=csv';
+const url=k=>(['office','ot'].includes(k)?RDN:IND)+feeds[k][2]+'&single=true&output=csv';
 const D=['DEWAS','DHAR','INDORE','KHANDWA','KHARGONE','MANDSAUR','RATLAM','UJJAIN'];
 const CV=['MO','PARCEL','IRGB'],RV=[...CV,'POSB','CCS','PLI'], COUNT=[...CV,'POSB'];
 const names={MO:'Mail Operations',PARCEL:'Parcel',IRGB:'IR & GB',POSB:'POSB',CCS:'CCS',PLI:'PLI / RPLI',all:'Overall revenue'};
@@ -786,6 +787,13 @@ function readSource(k,arr){
   check(base.size,'No division revenue found')
  }else if(k==='idmap'){
   required([idx('Old Office ID'),idx('New Office ID')]);for(let x of rows)if(id(x[0])&&id(x[1]))items.push([id(x[0]),id(x[1])])
+ }else if(k==='ot'){
+  let a=idx('Yearly Target','Annual Target'),b=idx('Monthly Target'),c=idx('Handed Category','Handed');required([i,a,b]);
+  let seen=new Map();
+  for(let x of rows){let raw=id(x[i]);if(!/^\d+$/.test(raw))continue;let annual=num(x[a]),monthly=num(x[b]);if(annual==null||monthly==null)continue;
+   check(annual>=0&&monthly>=0&&Number.isInteger(monthly),'Invalid office target '+raw);
+   let row=[raw,annual,monthly,clean(x[c])];if(seen.has(raw)){check(JSON.stringify(seen.get(raw))===JSON.stringify(row),'Conflicting office target '+raw);continue}seen.set(raw,row);items.push(row)}
+  check(items.length>0,'No office targets found');
  }else if(k==='office'){
   let n=idx('Office Name','Name of Office'),c=idx('Class','Office Type');required([d,s,i,n]);
   for(let x of rows){if(div(x[d])&&id(x[i]))items.push([id(x[i]),div(x[d]),clean(x[s])||'Unassigned',clean(x[n]),clean(x[c]),clean(x[idx('Handed Category','Handed')]),num(x[idx('Yearly Target','Annual Target')]),num(x[idx('Monthly Target')])])}
@@ -865,7 +873,8 @@ function buildModel(parts,clock=today().slice(0,7)){
   let u=unit(d,s);check(!Object.keys(u.target).length,'Duplicate SD target');
   RV.forEach((v,p)=>{if(arr[p]!=null){u.target[v]=arr[p];add(byDiv(d).target,v,arr[p])}})
  }
- for(let [raw,d,s,n,c,hand,annual,monthly] of use('office')){let a=oid(raw);offices.set(a,{id:a,name:n,d,cls:c,hand,annual,monthly,u:unit(d,s),activity:{}})}
+ for(let [raw,d,s,n,c,hand,annual,monthly] of use('office')){let a=oid(raw);offices.set(a,{id:a,name:n,d,cls:c,hand,annual:null,monthly:null,u:unit(d,s),activity:{}})}
+ for(let [raw,annual,monthly,hand] of use('ot')){let o=offices.get(oid(raw));if(o){o.annual=annual;o.monthly=monthly;if(hand)o.hand=hand}}
  for(let k of ['ct','ly'])for(let [d,s,v,m,x] of use(k)){
   let prop=k==='ct'?'vol':'ly';let u=groups.get(keySD(d,s));if(!u){errors.push('Unknown sub-division · '+s);continue}
   u[prop][[v,m]]=x;add(byDiv(d)[prop],[v,m],x)
@@ -1371,11 +1380,10 @@ function fullDays(m,pass){let y=+m.slice(0,4),a=+m.slice(5),c=0;for(let d=1;d<=n
 function centreCount(ls,k,m){return [...model.offices.values()].filter(o=>ls.some(u=>u.sd?o.u.id===u.id:o.d===u.d)&&through(m).some(x=>o.activity[x]?.[k]!=null)).length}
 function avgDay(ls,k,m){let a=metricValue(ls,k,m),c=centreCount(ls,k,m),d=days(m,k==='pop');return a==null||!c||!d?null:a/c/d}
 let profile;
-const officeTargetRules={"INDORE|INDOREEAST": {"Single": 124, "Double": 165, "Triple or More": 248, "HO": 1036}, "INDORE|INDOREWEST": {"Single": 124, "Double": 165, "Triple or More": 248, "HO": 1031}, "UJJAIN|UJJAINWEST": {"BO": 29, "Single": 44, "Double": 63, "Triple or More": 95, "HO": 394}, "DHAR|KUKSHI": {"BO": 25, "Single": 42, "Double": 68, "Triple or More": 84}, "KHARGONE|BARWAHA": {"BO": 22, "Single": 38, "Double": 51, "Triple or More": 83}, "KHARGONE|KHARGONEEAST": {"BO": 22, "Single": 37, "Double": 49, "HO": 309}, "DEWAS|ASPSHAJAPUR": {"BO": 23, "Single": 38, "Double": 47, "Triple or More": 75, "HO": 317}, "KHARGONE|BARWANI": {"BO": 23, "Single": 28, "Double": 50, "Triple or More": 76}, "DHAR|DHARNORTH": {"BO": 22, "Single": 38, "Triple or More": 75, "HO": 332}, "KHANDWA|BURHANPUR": {"BO": 21, "Single": 35, "Double": 46, "Triple or More": 70}, "DEWAS|DEWAS": {"BO": 20, "Single": 36, "Double": 46, "Triple or More": 73, "HO": 282}, "RATLAM|PETLAWAD": {"BO": 26, "Single": 43, "Double": 57, "Triple or More": 80}, "RATLAM|JAORA": {"BO": 23, "Single": 38, "Double": 50, "Triple or More": 76}, "MANDSAUR|MANDSAUR": {"BO": 19, "Single": 32, "Double": 42, "Triple or More": 63, "HO": 264}, "DHAR|DHARSOUTH": {"BO": 23, "Single": 39, "Double": 57, "Triple or More": 79}, "MANDSAUR|GAROTH": {"BO": 21, "Single": 35, "Double": 47, "Triple or More": 70}, "KHARGONE|KHARGONEWEST": {"BO": 21, "Single": 36, "Double": 48, "Triple or More": 97}, "DEWAS|KANNOD": {"BO": 21, "Single": 33, "Double": 35}, "MANDSAUR|PIPLIA": {"BO": 20, "Single": 23, "Double": 43, "Triple or More": 65}, "UJJAIN|UJJAINEAST": {"BO": 21, "Single": 36, "Double": 49, "Triple or More": 72}, "RATLAM|JHABUA": {"BO": 22, "Single": 37, "Double": 49, "Triple or More": 73, "HO": 305}, "KHANDWA|KHANDWANORTH": {"BO": 18, "Single": 41}, "KHANDWA|KHANDWASOUTH": {"BO": 20, "Single": 34, "Double": 45, "Triple or More": 69, "HO": 291}, "INDORE|INDORE": {"BO": 19, "Single": 32, "Double": 41}, "DHAR|ALIRAJPUR": {"BO": 22, "Single": 38, "Double": 53, "Triple or More": 74}, "INDORE|MHOW": {"BO": 19, "Single": 32, "Double": 46, "MDG": 160}, "RATLAM|RATLAM": {"BO": 20, "Single": 33, "Double": 44, "HO": 271}, "UJJAIN|AGARMALWA": {"BO": 19, "Single": 26, "Double": 41, "Triple or More": 60}, "DEWAS|SHUJALPUR": {"BO": 19, "Single": 30, "Double": 40, "Triple or More": 62}, "MANDSAUR|NEEMUCH": {"BO": 19, "Single": 30, "Double": 35, "Triple or More": 61, "HO": 257}};
 function showOffice(oid){
  const o=model.offices.get(oid);if(!o)return toast('Office not found');
  const ms=M.filter(x=>x<=model.period),g=(m,k)=>o.activity[m]?.[k]??null, vals=k=>ms.map(m=>g(m,k)), agg=k=>total(vals(k)), fmt=v=>v==null?'—':n(v), ru=v=>v==null?'—':'₹'+n(v), cat=/MDG|MUKHYA/i.test(o.name)?'MDG':o.cls==='HO'?'HO':o.cls==='BO'?'BO':o.hand;
- const mt=o.monthly??(o.annual!=null?o.annual/12:null)??officeTargetRules[o.u.id]?.[cat]??officeTargetRules[keySD(String(o.d).toUpperCase(),o.u.name)]?.[cat]??null;
+ const mt=o.monthly??null;
  const aad=ms.some(m=>g(m,'aad')!=null),pop=ms.some(m=>g(m,'pop')!=null), at=m=>30*fullDays(m,false), nt=mt==null?null:mt*ms.length, adt=aad?total(ms.map(at)):null;
  const ratio=(a,b)=>a==null||!b?null:100*a/b, pc=v=>v==null?'—':v.toFixed(1)+'%', status=v=>v==null?'Not rated':v>=100?'Good':v>=90?'Watch':'Low';
  const colors={MO:'#1762a5',PARCEL:'#df791d',IRGB:'#7546b5',open:'#087e91',close:'#c74259',POSB:'#087e91',aad:'#168451',pop:'#815b26'};
@@ -1386,7 +1394,7 @@ function showOffice(oid){
  const head=['Month','MO articles','MO postage ₹','Parcel articles','Parcel postage ₹','IRGB articles','IRGB postage ₹','Opened','Closed','Net addition','Net target','Shortfall',...(aad?['Aadhaar actual','Aadhaar target']:[]),...(pop?['POPSK actual']:[])];
  const rows=ms.map(m=>[lab(m),...CV.flatMap(k=>[g(m,k),g(m,k+'r')]),g(m,'open'),g(m,'close'),g(m,'POSB'),mt,mt==null||g(m,'POSB')==null?null:Math.max(0,mt-g(m,'POSB')),...(aad?[g(m,'aad'),at(m)]:[]),...(pop?[g(m,'pop')]:[])]);
  const tr=['Total',...head.slice(1).map((_,i)=>total(rows.map(r=>r[i+1])))];tr[11]=nt==null||agg('POSB')==null?null:Math.max(0,nt-agg('POSB'));
- profile={name:o.name+' ('+o.id+')',caption:title(o.d)+' Division | '+o.u.name+' | FY 2026–27',head,rows:[...rows,tr],per:[],dec:[],rs:[2,4,6],ach:[],em:[],rule:[],note:'Actual APT postage; shortfall total is cumulative target less net addition, floored at zero.',precision:2,total:true};
+ profile={name:o.name+' ('+o.id+')',caption:title(o.d)+' Division | '+o.u.name+' | FY 2026–27',head,rows:[...rows,tr],per:[],dec:[],rs:[2,4,6],ach:[],em:[],rule:[],note:'POSB targets from Office ID target master. Monthly: '+fmt(mt)+'; Yearly: '+fmt(o.annual)+'. Actual APT postage; shortfall total is cumulative target less net addition, floored at zero.',precision:2,total:true};
  const mon=m=>lab(m).slice(0,3), sn=k=>vals(k).filter(x=>x!=null).length, avg=k=>sn(k)?agg(k)/sn(k):null;
  const tone=r=>r==null?'#cbd5e1':r>=100?'#3ee07f':r>=90?'#ffd21f':'#ff8a8a', ink=r=>r==null?'#64748b':r>=100?'#14803c':r>=90?'#b7791f':'#c0232c';
  const ico={mail:'M3 6h18v12H3zM3 7l9 7 9-7',box:'M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10',globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-7 9 0 18 7-9 0-18',db:'M5 6c0-4 14-4 14 0s-14 4-14 0v12c0 4 14 4 14 0V6M5 12c0 4 14 4 14 0',x:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9l6 6M15 9l-6 6',users:'M12 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 20v-2a6 6 0 0 1 12 0v2M4 8v4M2 10h4',card:'M3 5h18v14H3zM7 10h4v4H7zM14 10h4M14 14h4'};
@@ -1394,7 +1402,7 @@ function showOffice(oid){
  const spark=k=>{const a=vals(k).map((v,i)=>[i,v]).filter(p=>p[1]!=null);if(a.length<2)return '';const lo=Math.min(...a.map(p=>p[1])),hi=Math.max(...a.map(p=>p[1])),pt=a.map(([i,v])=>[4+i*(192/Math.max(1,ms.length-1)),28-(v-lo)/(hi-lo||1)*22]),s=pt.map(p=>p.join(',')).join(' ');return `<svg class="pd-spark" viewBox="0 0 200 34" preserveAspectRatio="none"><polygon points="${pt[0][0]},34 ${s} ${pt.at(-1)[0]},34" fill="#ffffff33"/><polyline points="${s}" fill="none" stroke="#fff" stroke-width="2"/></svg>`};
  const kpi=(k,name,icon,c1,c2)=>{const v=agg(k),t=target(k),isT=k==='POSB'||k==='aad',r=t!=null?ratio(v,t):rate(k),unit=CV.includes(k)?'Articles':k==='open'||k==='close'?'Accounts':'';
   let body;
-  if(isT){body=`<p class="pd-big">${fmt(v)} <em>/ ${fmt(t)} Target</em></p><p>${t==null?'Target not available':pc(r)+' achieved'}</p><div class="pd-bar"><i style="width:${Math.max(0,Math.min(100,r??0))}%"></i></div><p>${t==null||v==null?'':v>=t?'Surplus: +'+n(v-t):'Shortfall: -'+n(t-v)}</p><p><b>Avg ${fmt(avg(k)==null?null:Math.round(avg(k)))} / mo</b></p>`}
+  if(isT){body=`<p class="pd-big">${fmt(v)} <em>/ ${fmt(t)} Target</em></p><p>${t==null?'Target not available':pc(r)+' achieved'}</p>${k==='POSB'?`<p>Monthly: ${fmt(mt)} · Yearly: ${fmt(o.annual)}</p>`:''}<div class="pd-bar"><i style="width:${Math.max(0,Math.min(100,r??0))}%"></i></div><p>${t==null||v==null?'':v>=t?'Surplus: +'+n(v-t):'Shortfall: -'+n(t-v)}</p><p><b>Avg ${fmt(avg(k)==null?null:Math.round(avg(k)))} / mo</b></p>`}
   else{body=`<p class="pd-big">${fmt(v)} <em>${unit}</em></p><p>(Avg ${fmt(avg(k)==null?null:Math.round(avg(k)))} / mo)</p>${CV.includes(k)?`<div class="pd-rev"><p>APT postage</p><p class="pd-big">${ru(agg(k+'r'))}</p><p>(Avg ${ru(sn(k+'r')?Math.round(avg(k+'r')):null)} / mo)</p></div>`:k==='close'?`<p style="margin-top:12px">Closure rate: <b>${pc(ratio(v,agg('open')))}</b></p>`:''}${spark(k)}`}
   return `<div class="pd-kpi" style="--a:${c1};--b:${c2}"><div class="pd-kt">${svgI(ico[icon])}<div><b>${name}</b><small><i class="pd-dot" style="background:${tone(r)}"></i>${status(r)}${r==null?'':' · '+pc(r)}</small></div></div>${body}</div>`};
  const chart=(k,name,color)=>{const a=vals(k),ts=ms.map(m=>k==='POSB'?mt:k==='aad'?at(m):null),all=[...a,...ts].filter(x=>x!=null),hi=Math.max(1,...all),lo=Math.min(0,...all),y=v=>100-(v-lo)/(hi-lo)*78,w=300/ms.length;
@@ -1538,7 +1546,7 @@ async function sync(force=false){
  if(busy)return toast('Refresh already running');
  busy=true;$('actions').innerHTML=statusButton();let init=!synced,old={...parts},ok={},failed={},start=Date.now();
  let keys=Object.keys(feeds).filter(k=>state[k].mode!=='Imported'&&(force||init||start-(state[k].attempt||0)>=
- (['cur','posb','aad','popsk'].includes(k)?240000:k==='rev'||k==='acc'||k==='pmegp'?900000:21600000)));
+ (['cur','posb','aad','popsk','ot'].includes(k)?240000:k==='rev'||k==='acc'||k==='pmegp'?900000:21600000)));
  try{
   await Promise.all(keys.map(async k=>{
    let controller=new AbortController(),timer=setTimeout(()=>controller.abort(),24000);
