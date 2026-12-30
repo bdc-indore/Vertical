@@ -808,6 +808,8 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{flex-shrink:0}
 @media(min-width:741px) and (max-width:900px){.dl-tabs>.row{margin-left:0}.dl-tabs .seg.line{flex-basis:100%}}
 @media(max-width:740px){.dl .dl-division,.dl .dl-bo{max-width:100%}.dl-tabs .seg.line .chosen:hover{background:#2059ce;color:white}.dl .dl-find .select{min-width:140px}.dl .dl-plot{padding-inline:10px}.dl .dl-cards .metric-sub{line-height:1.5}.dl-tabs .row{margin-left:0}.dl-tools .dl-mapping,.dl-tools .dl-sehore{gap:5px}}
 
+
+.po-cards.po-multi{grid-template-columns:repeat(3,minmax(0,1fr))}.po-cards.po-multi .po-kpi:nth-child(n){grid-column:span 1}@media(max-width:600px){.po-cards.po-multi{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <body data-layout="month">
 <header><div class="shell mast">
@@ -982,7 +984,7 @@ function readSource(k,arr){
    if(k==='popsk'&&!['PASSPORT','PCC','TOTAL'].includes(t))continue;
    for(let p of mi.length?mi:[a]){let m=mi.length?dates[p]:mk(x[j]),y=num(x[p]);
     if(y==null||!m)continue;if(k==='aad'&&((t==='ABSENTTHISYEAR'&&m>=M[0])||(t==='NEW'&&m<M[0]))&&y===0)continue;
-    items.push([raw,m,t,y,k==='aad'?clean(x[idx('Centre Name','Center Name','Aadhaar Centre Name','Aadhaar Center Name','Office Name','Name of Office','Name of Centre','Name of Center','Centre','Center')]):'',k==='aad'?clean(x[idx('Station ID','Station Id','Machine ID','Machine Number','Machine No')]):'']);date(m)}
+    items.push([raw,m,t,y,k==='aad'?clean(x[idx('Centre Name','Center Name','Aadhaar Centre Name','Aadhaar Center Name','Office Name','Name of Office','Name of Centre','Name of Center','Centre','Center')]):'',k==='aad'?clean(x[idx('Station ID','Station Id','All Station IDs','Machine ID','Machine Number','Machine No')]):'']);date(m)}
   }
  }
  check(items.length,'No matching data');return {items,last,note,size:rows.length}
@@ -1036,7 +1038,7 @@ function buildModel(parts,clock=today().slice(0,7)){
   if(!off(raw))continue; // the banking master also covers Sehore
   record(raw,m,'open',op);record(raw,m,'close',cl);record(raw,m,'POSB',op-cl)
  }
- for(let [raw,m,t,n,name,station] of use('aad')){record(raw,m,'aad',n);let o=off(raw);if(!o)continue;let key=station||norm(name)||'default';let machines=o.aadMachines??=new Map();if(!machines.has(key))machines.set(key,{name:name||o.name,station,months:{}});add(machines.get(key).months,m,n)}
+ for(let [raw,m,t,n,name,station] of use('aad')){record(raw,m,'aad',n);let o=off(raw);if(!o)continue;let key=norm(name)||station||'default'; if(name&&!/\s\d+\s*$/.test(name)&&station)key+='|'+station;let machines=o.aadMachines??=new Map();if(!machines.has(key))machines.set(key,{name:name||o.name,station,months:{}});add(machines.get(key).months,m,n)}
  for(let [raw,m,t,n] of use('popsk'))record(raw,m,t.toLowerCase(),n);
  for(let o of offices.values()){
   let d=byDiv(o.d);
@@ -1616,11 +1618,13 @@ function poBusiness(o,ms){
  const target=arr=>total(arr.map(m=>{let c=machines.filter(a=>a.months[m]!=null).length;return c?30*fullDays(m,false)*c:null}));
  const mt=o.monthly??null,nt=mt==null?null:mt*ms.length,at=target(ms),hasPop=Object.values(o.activity).some(x=>x.pop!=null);
  const label=['Mail (MO)','Parcel','IR & GB','POSB net addition','Aadhaar','POPSK'];
- const box=(i,icon,body,foot)=>`<article class="po-box po-kpi" style="--po:${poColors[i]}"><h3><i>${ic(icon)}</i>${label[i]}</h3>${body}<div class="po-base">${foot}</div></article>`;
+ const box=(i,icon,body,foot,heading=label[i])=>`<article class="po-box po-kpi" style="--po:${poColors[i]}"><h3><i>${ic(icon)}</i>${esc(heading)}</h3>${body}<div class="po-base">${foot}</div></article>`;
  const progress=(v,t)=>{let p=pct(v,t);return `<div class="po-flex"><strong>${n(v)}</strong>${poBadge(p)}</div><small>Target ${n(t)}</small><div class="po-track"><i style="width:${Math.min(100,Math.max(0,p||0))}%;background:${p>=100?'#13966f':'#e69e2f'}"></i></div>`};
  let cards=CV.map((k,i)=>box(i,sym[k],`<div class="po-flex"><div><strong>${n(tot(ms,k))}</strong><small>Articles</small></div>${spark(ms.map(m=>g(m,k)))}</div>`,'APT postage <b>'+money(tot(ms,k+'r'),0)+'</b>')).join('');
  cards+=box(3,'posb',progress(tot(ms,'POSB'),nt),'<span>Opened <b>'+n(tot(ms,'open'))+'</b></span><span>Closed <b>'+n(tot(ms,'close'))+'</b></span>');
- cards+=box(4,'ccs',progress(tot(ms,'aad'),at),machines.map((a,i)=>`<span title="${esc(a.name)}">M${i+1} / day <b>${n(machAvg(a,ms))}</b></span>`).join('')||'No machine data');
+ const machineTarget=(a,arr)=>total(arr.map(m=>a.months[m]!=null?30*fullDays(m,false):null));
+ if(machines.length){cards+=machines.map((a,i)=>box(4,'ccs',progress(total(ms.map(m=>a.months[m])),machineTarget(a,ms)),`<span title="${esc(a.name)}">Avg. per day <b>${n(machAvg(a,ms))}</b></span>`,machines.length>1?'Aadhaar · Machine '+(i+1):'Aadhaar')).join('')}
+ else cards+=box(4,'ccs',progress(null,null),'No machine data');
  const groups=[],tools=[['all','All services'],['postal','Postal'],['posb','POSB'],['aad','Aadhaar']];
  const field=(text,k,t,c)=>[text,t,c,arr=>tot(arr,k)];
  if(['all','postal'].includes(po.type))CV.forEach((k,i)=>groups.push([label[i],poColors[i],[field('Articles',k),field('Postage (₹)',k+'r','money')]]));
@@ -1629,10 +1633,10 @@ function poBusiness(o,ms){
   if(po.type==='posb')cols.push(['Target',null,null,arr=>mt==null?null:mt*arr.length],['Shortfall',null,null,arr=>mt==null||tot(arr,'POSB')==null?null:Math.max(0,mt*arr.length-tot(arr,'POSB'))],['Achieved','badge',null,arr=>pct(tot(arr,'POSB'),mt*arr.length)]);
   groups.push(['POSB accounts',poColors[3],cols])
  }
- if(['all','aad'].includes(po.type))groups.push(['Aadhaar',poColors[4],[field('Actual','aad'),...machines.map((a,i)=>['M'+(i+1)+'/day',null,null,arr=>machAvg(a,arr)]),...(po.type==='aad'?[['Target',null,null,target]]:[]),['Achieved','badge',null,arr=>pct(tot(arr,'aad'),target(arr))]]]);
+ if(['all','aad'].includes(po.type))groups.push(['Aadhaar',poColors[4],[field('Total txn','aad'),...machines.map((a,i)=>['Machine '+(i+1)+' avg/day',null,null,arr=>machAvg(a,arr)]),...(po.type==='aad'?[['Target',null,null,target]]:[]),['Achieved','badge',null,arr=>pct(tot(arr,'aad'),target(arr))]]]);
  if(hasPop){tools.push(['pop','POPSK']);if(['pop','all'].includes(po.type))groups.push(['POPSK',poColors[5],[field('Actual','pop')]])}
  const line=(l,arr)=>[l,...groups.flatMap(g=>g[2].map(c=>c[3](arr)))];
- return '<div class="po-cards">'+cards+'</div>'+poTable('Monthly performance','Month',groups,[...ms.map(m=>line(lab(m),[m])),line('Total',ms)],poTabs('type',tools),'Green: target met · Amber: below target · Machine averages use completed working days. Aadhaar target: 30 per machine per working day. A dash means data unavailable.')
+ return '<div class="po-cards'+(machines.length>1?' po-multi':'')+'">'+cards+'</div>'+poTable('Monthly performance','Month',groups,[...ms.map(m=>line(lab(m),[m])),line('Total',ms)],poTabs('type',tools),'Green: target met · Amber: below target · Machine averages use completed working days. Aadhaar target: 30 per machine per working day. A dash means data unavailable.')
 }
 const poFields=[['del','Delivered','#128d72'],['redir','Redirected','#e79c2d'],['ret','Returned','#d75c76'],['rts','RTS + Redirect','#b55d1c'],['act','Actioned','#245fbb']];
 const poServices={mail:'Mail (MO)',parcel:'Parcel',both:'Overall',vs:'MO vs Parcel'};
