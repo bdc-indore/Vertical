@@ -669,7 +669,7 @@ footer{color:var(--muted);font-size:13px;padding:4px 0 28px;justify-content:spac
 .pd-gauge{border:1px solid #d5deee;border-radius:10px;text-align:center;padding:8px;font-size:12px;box-shadow:0 3px 10px #0f214722}.pd-gauge svg{width:100%}
 .pd-perf{display:block;margin-top:8px;color:#fff;border-radius:6px;padding:9px;font-size:14px;font-weight:800}
 .pd-foot{background:#8c0f26;color:#fff;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 18px;font-size:12px}
-@media(min-width:1280px){.pd-kpis{grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}.pd-charts{grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}}
+@media(min-width:1280px){.pd-kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.pd-charts{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
 @media(max-width:1180px){.pd-bottom{grid-template-columns:1fr}.pd-temple{display:none}.pd-head{flex-wrap:wrap}}
 @media(max-width:620px){.pd-logo{display:none}.pd-insg{grid-template-columns:1fr}.pd-right{align-items:flex-start}.pd-btns{justify-content:flex-start}.pd-info{flex-wrap:wrap}}
 @media print{body:has(.pd)>*:not(#profile){display:none!important}#profile{position:static!important;background:#fff!important;padding:0!important;overflow:visible!important}#profile .pd{width:1600px;max-width:none;zoom:.69}.pd-btns{display:none!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}@page{size:A3 landscape;margin:6mm}}
@@ -847,7 +847,7 @@ function readSource(k,arr){
    if(k==='popsk'&&!['PASSPORT','PCC','TOTAL'].includes(t))continue;
    for(let p of mi.length?mi:[a]){let m=mi.length?dates[p]:mk(x[j]),y=num(x[p]);
     if(y==null||!m)continue;if(k==='aad'&&((t==='ABSENTTHISYEAR'&&m>=M[0])||(t==='NEW'&&m<M[0]))&&y===0)continue;
-    items.push([raw,m,t,y]);date(m)}
+    items.push([raw,m,t,y,k==='aad'?clean(x[idx('Centre Name','Center Name','Aadhaar Centre Name','Aadhaar Center Name','Office Name','Name of Office','Name of Centre','Name of Center','Centre','Center')]):'',k==='aad'?clean(x[idx('Station ID','Station Id','Machine ID','Machine Number','Machine No')]):'']);date(m)}
   }
  }
  check(items.length,'No matching data');return {items,last,note,size:rows.length}
@@ -901,12 +901,12 @@ function buildModel(parts,clock=today().slice(0,7)){
   if(!off(raw))continue; // the banking master also covers Sehore
   record(raw,m,'open',op);record(raw,m,'close',cl);record(raw,m,'POSB',op-cl)
  }
- for(let [raw,m,t,n] of use('aad'))record(raw,m,'aad',n);
+ for(let [raw,m,t,n,name,station] of use('aad')){record(raw,m,'aad',n);let o=off(raw);if(!o)continue;let key=station||norm(name)||'default';let machines=o.aadMachines??=new Map();if(!machines.has(key))machines.set(key,{name:name||o.name,station,months:{}});add(machines.get(key).months,m,n)}
  for(let [raw,m,t,n] of use('popsk'))record(raw,m,t.toLowerCase(),n);
  for(let o of offices.values()){
   let d=byDiv(o.d);
   for(let [m,b] of Object.entries(o.activity)){
-   if(b.aad!=null)b.aadN=1;
+   if(b.aad!=null)b.aadN=[...(o.aadMachines?.values()||[])].filter(a=>a.months[m]!=null).length||1;
    if(b.passport!=null||b.pcc!=null||b.total!=null){
     b.popN=1;b.pop=b.total??((b.passport||0)+(b.pcc||0));
     if(b.passport!=null||b.pcc!=null)b.popRs=(b.passport||0)*rates.passport+(b.pcc||0)*rates.pcc;
@@ -1377,14 +1377,14 @@ function openFinder(){let el=$('profile')||document.body.appendChild(Object.assi
 function findList(q){let k=norm(q);$('plist').innerHTML=[...model.offices.values()].filter(o=>norm(o.name+o.id).includes(k)).slice(0,40).map(o=>'<button onclick="showOffice(\''+esc(o.id)+'\')"><b>'+esc(o.name)+'</b><span>'+esc(o.id+' · '+title(o.d)+' · '+o.cls)+'</span></button>').join('')||'<p>No matching office. Please wait if data is still loading.</p>'}
 function health(vals,ms){let have=ms.map((x,i)=>[x,vals[i]]).filter(([x,v])=>v!=null&&x<model.current);if(have.length<2)return ['na','No rating'];let last=have.at(-1),base=have.slice(-4,-1),r=last[1]/(sum(base.map(b=>b[1]))/base.length)*100;return r>=100?['good','Good']:r>=90?['watch','Watch']:['low','Low']}
 function fullDays(m,pass){let y=+m.slice(0,4),a=+m.slice(5),c=0;for(let d=1;d<=new Date(y,a,0).getDate();d++){let w=new Date(y,a-1,d).getDay();if(w&&(!pass||w!==6)&&!HOL.includes(m+'-'+z(d)))c++}return c}
-function centreCount(ls,k,m){return [...model.offices.values()].filter(o=>ls.some(u=>u.sd?o.u.id===u.id:o.d===u.d)&&through(m).some(x=>o.activity[x]?.[k]!=null)).length}
+function centreCount(ls,k,m){return [...model.offices.values()].filter(o=>ls.some(u=>u.sd?o.u.id===u.id:o.d===u.d)).reduce((n,o)=>n+(k==='aad'?[...(o.aadMachines?.values()||[])].filter(a=>through(m).some(x=>a.months[x]!=null)).length:through(m).some(x=>o.activity[x]?.[k]!=null)?1:0),0)}
 function avgDay(ls,k,m){let a=metricValue(ls,k,m),c=centreCount(ls,k,m),d=days(m,k==='pop');return a==null||!c||!d?null:a/c/d}
 let profile;
 function showOffice(oid){
  const o=model.offices.get(oid);if(!o)return toast('Office not found');
  const ms=M.filter(x=>x<=model.period),g=(m,k)=>o.activity[m]?.[k]??null, vals=k=>ms.map(m=>g(m,k)), agg=k=>total(vals(k)), fmt=v=>v==null?'—':n(v), ru=v=>v==null?'—':'₹'+n(v), cat=/MDG|MUKHYA/i.test(o.name)?'MDG':o.cls==='HO'?'HO':o.cls==='BO'?'BO':o.hand;
  const mt=o.monthly??null;
- const aad=ms.some(m=>g(m,'aad')!=null),pop=ms.some(m=>g(m,'pop')!=null), at=m=>30*fullDays(m,false), nt=mt==null?null:mt*ms.length, adt=aad?total(ms.map(at)):null;
+ const machines=[...(o.aadMachines?.values()||[])].filter(a=>ms.some(m=>a.months[m]!=null)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})||String(a.station).localeCompare(String(b.station),undefined,{numeric:true})); const machineCount=m=>machines.filter(a=>a.months[m]!=null).length; const aad=ms.some(m=>g(m,'aad')!=null),pop=ms.some(m=>g(m,'pop')!=null), at=m=>30*fullDays(m,false)*(machineCount(m)||0), nt=mt==null?null:mt*ms.length, adt=aad?total(ms.map(at)):null;
  const ratio=(a,b)=>a==null||!b?null:100*a/b, pc=v=>v==null?'—':v.toFixed(1)+'%', status=v=>v==null?'Not rated':v>=100?'Good':v>=90?'Watch':'Low';
  const colors={MO:'#1762a5',PARCEL:'#df791d',IRGB:'#7546b5',open:'#087e91',close:'#c74259',POSB:'#087e91',aad:'#168451',pop:'#815b26'};
  const labels={MO:'Mail (MO)',PARCEL:'Parcel',IRGB:'IR & GB',open:'Accounts opened',close:'Accounts closed',POSB:'POSB net addition',aad:'Aadhaar transactions',pop:'POPSK transactions'};
@@ -1407,6 +1407,8 @@ function showOffice(oid){
   return `<div class="pd-kpi" style="--a:${c1};--b:${c2}"><div class="pd-kt">${svgI(ico[icon])}<div><b>${name}</b><small><i class="pd-dot" style="background:${tone(r)}"></i>${status(r)}${r==null?'':' · '+pc(r)}</small></div></div>${body}</div>`};
  const chart=(k,name,color)=>{const a=vals(k),ts=ms.map(m=>k==='POSB'?mt:k==='aad'?at(m):null),all=[...a,...ts].filter(x=>x!=null),hi=Math.max(1,...all),lo=Math.min(0,...all),y=v=>100-(v-lo)/(hi-lo)*78,w=300/ms.length;
   return `<div class="pd-box"><h4>${name}${ts.some(x=>x!=null)?'<small>- - Target</small>':''}</h4><svg viewBox="0 0 300 128">${a.map((v,i)=>{const x=i*w,low=v!=null&&v<0;return (v==null?'':`<rect x="${x+w*.18}" y="${Math.min(y(v),y(0))}" width="${w*.64}" height="${Math.max(1,Math.abs(y(v)-y(0)))}" fill="${low?'#d92d3a':color}"/><text x="${x+w/2}" y="${low?y(v)+10:y(v)-4}" text-anchor="middle" font-size="${ms.length>9?7.5:9}" font-weight="700" fill="#0f2147">${n(v)}</text>`)+(ts[i]==null?'':`<line x1="${x}" x2="${x+w}" y1="${y(ts[i])}" y2="${y(ts[i])}" stroke="#e3a008" stroke-width="1.8" stroke-dasharray="4 3"/>`)+`<text x="${x+w/2}" y="124" text-anchor="middle" font-size="10" fill="#0f2147">${mon(ms[i])}</text>`}).join('')}</svg></div>`};
+ const machineCards=machines.map((a,i)=>{let v=total(ms.map(m=>a.months[m]??null)),t=sum(ms.filter(m=>a.months[m]!=null).map(m=>30*fullDays(m,false))),r=ratio(v,t);return `<div class="pd-kpi" style="--a:#159447;--b:#0b6a32"><div class="pd-kt">${svgI(ico.card)}<div><b>Aadhaar · Machine ${i+1}</b><small>${esc(a.name)}${a.station?' · '+esc(a.station):''}</small></div></div><p class="pd-big">${fmt(v)} <em>/ ${fmt(t)} Target</em></p><p>${pc(r)} achieved</p><div class="pd-bar"><i style="width:${Math.max(0,Math.min(100,r??0))}%"></i></div><p>${v>=t?'Surplus: +'+n(v-t):'Shortfall: '+n(t-v)}</p></div>`}).join('');
+ const machineCharts=machines.map((a,i)=>`<div class="pd-box"><h4>Aadhaar · Machine ${i+1}</h4><div style="font-size:11px;margin-bottom:8px">${esc(a.name)} · Transactions / Avg per working day</div>${ms.map(m=>{let v=a.months[m],d=days(m,false),av=v==null||!d?null:Math.round(v/d),max=Math.max(1,...Object.values(a.months));return `<div style="display:grid;grid-template-columns:32px 1fr 54px 58px;gap:5px;align-items:center;margin:5px 0;font-size:11px"><span>${mon(m)}</span><div style="background:#e2e8f0;height:8px"><div style="background:#159447;height:8px;width:${Math.max(0,(v||0)/max*100)}%"></div></div><b style="text-align:right">${fmt(v)}</b><span style="text-align:right">${fmt(av)} /day</span></div>`}).join('')}</div>`).join('');
  const hasT=aad||mt!=null, achK=aad?'aad':'POSB', achM=m=>ratio(g(m,achK),achK==='aad'?at(m):mt);
  const groups=[['Mail (MO)',['Articles','Postage ₹'],'#cfe2ff'],['Parcel',['Articles','Postage ₹'],'#ffe2c4'],['IR & GB',['Articles','Postage ₹'],'#eadbff'],['POSB accounts',['Opened','Closed','Net add.'],'#cdeff1'],['Net target',['POSB'],'#fff0b8'],...(aad?[['Aadhaar',['Actual','Target'],'#d5f3e0']]:[]),...(pop?[['POPSK',['Actual'],'#f2e6d2']]:[])];
  const line=(label,c)=>`<tr><td>${label}</td>${c.join('')}</tr>`, td=x=>`<td>${x}</td>`;
@@ -1425,9 +1427,9 @@ function showOffice(oid){
 <div class="pd-info"><div>Report type: Executive Performance & Target Review<br><b>FY 2026–27 (April – ${lab(model.period)})</b></div>${hasT?'<span class="pd-badge">🎯 Target office</span>':''}</div></div></div>
 <div class="pd-body"><div class="pd-note">ℹ️ <b>Health rating:</b> latest completed month vs previous 3-month average. <b>Good</b> ≥100% | <b>Watch</b> 90–99% | <b>Low</b> &lt;90% (closures rated inversely). POSB and Aadhaar are rated against cumulative targets.</div>
 <div class="pd-rib"><b>KPI summary</b>(April – ${lab(model.period)})<i></i></div>
-<div class="pd-kpis">${kpi('MO','Mail (MO)','mail','#07569f','#063a78')}${kpi('PARCEL','Parcel','box','#f7820d','#e0560a')}${kpi('IRGB','IR & GB','globe','#7b3fc4','#57239b')}${kpi('open','POSB accounts opened','db','#0b8f9c','#056b78')}${kpi('close','POSB accounts closed','x','#ee3f5b','#c51f3d')}${kpi('POSB','POSB net addition','users','#0a7597','#07506e')}${aad?kpi('aad','Aadhaar txn','card','#159447','#0b6a32'):''}</div>
+<div class="pd-kpis">${kpi('MO','Mail (MO)','mail','#07569f','#063a78')}${kpi('PARCEL','Parcel','box','#f7820d','#e0560a')}${kpi('IRGB','IR & GB','globe','#7b3fc4','#57239b')}${kpi('open','POSB accounts opened','db','#0b8f9c','#056b78')}${kpi('close','POSB accounts closed','x','#ee3f5b','#c51f3d')}${kpi('POSB','POSB net addition','users','#0a7597','#07506e')}${aad?machineCards:''}</div>
 <div class="pd-rib"><b>Monthly trends</b>(Article count / Net addition)<i></i></div>
-<div class="pd-charts">${chart('MO','Mail (MO) articles','#0b5cad')}${chart('PARCEL','Parcel articles','#f5790a')}${chart('IRGB','IR & GB articles','#7b3fc4')}${chart('POSB','POSB net addition','#0b8f9c')}${aad?chart('aad','Aadhaar transactions','#159447'):''}${pop?chart('pop','POPSK transactions','#8a6424'):''}</div>
+<div class="pd-charts">${chart('MO','Mail (MO) articles','#0b5cad')}${chart('PARCEL','Parcel articles','#f5790a')}${chart('IRGB','IR & GB articles','#7b3fc4')}${chart('POSB','POSB net addition','#0b8f9c')}${aad?chart('aad','Aadhaar transactions · Total','#159447'):''}${machineCharts}${pop?chart('pop','POPSK transactions','#8a6424'):''}</div>
 <div class="pd-bottom"><div><div class="pd-rib"><b>Month-wise performance & target ledger</b><i></i></div><div class="pd-led"><table><thead><tr><th rowspan="2">Month</th>${groups.map(([a,c,b])=>`<th colspan="${c.length}" style="background:${b}">${a}</th>`).join('')}${hasT?`<th rowspan="2" style="background:#142a63;color:#fff">${aad?'Aadhaar':'POSB'}<br>Ach. %</th>`:''}</tr><tr>${groups.flatMap(([,c,b])=>c.map(x=>`<th style="background:${b}">${x}</th>`)).join('')}</tr></thead><tbody>${body}</tbody></table></div></div>
 <div class="pd-ins"><h4>🎯 Key insights & conclusion</h4><div class="pd-insg"><ul>${points}</ul><div class="pd-gauge"><b>Target achievement</b><svg viewBox="0 0 120 74"><path d="M10 66a50 50 0 0 1 100 0" fill="none" stroke="#e2e8f0" stroke-width="13"/>${arc?`<path d="M10 66a50 50 0 0 1 100 0" fill="none" stroke="${ink(gr)}" stroke-width="13" pathLength="100" stroke-dasharray="${arc} 100"/>`:''}<text x="60" y="64" text-anchor="middle" font-size="19" font-weight="800" fill="#0f2147">${pc(gr)}</text></svg><div>${gk?'('+labels[gk]+')':'No target available'}</div><span class="pd-perf" style="background:${ink(gr)}">Performance: ${status(gr)}</span></div></div></div></div></div>
 <div class="pd-foot"><span>India Post Analytics Portal | Indore Region</span><span>Report generated: ${new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})} | ${esc(title(o.d))} Division</span></div></div>`;
