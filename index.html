@@ -1312,9 +1312,11 @@ function buildModel(parts,clock=today().slice(0,7)){
    }
    const posbEstimated=v==='POSB'&&(m===current||official==null);
    if(posbEstimated&&m!==current)val=posbCalc(d,m);
+   const aptProvisional=CV.includes(v)&&(m===current||official==null);
+   if(aptProvisional&&m!==current)val=direct(d,m,v);
    d.book[k]=val;
    if(v==='PLI'||val==null)continue;
-   if(m===current||posbEstimated){
+   if(m===current||posbEstimated||aptProvisional){
     if(v==='POSB')sdEstimate(d,m,accounts(d,m));
     else for(let u of d.units)u.book[k]=direct(u,m,v)
    }else{
@@ -1532,13 +1534,15 @@ function brief(V,m=settings.m,us=std()){
   if(V.includes('PLI'))p.push(c.pending.length?'PLI/RPLI pending':'PLI/RPLI booked')
  }else {
   const estimated=V.includes('POSB')&&us.some(u=>model.ledger[[u.d,'POSB',m]]==null&&model.byDiv(u.d)?.book[['POSB',m]]!=null);
-  if(V.some(v=>v!=='POSB'||us.some(u=>model.ledger[[u.d,v,m]]!=null)))p.push('E-Lekha');
+  const apt=V.filter(v=>CV.includes(v)&&us.some(u=>model.ledger[[u.d,v,m]]==null&&model.byDiv(u.d)?.book[[v,m]]!=null));
+  if(V.some(v=>us.some(u=>model.ledger[[u.d,v,m]]!=null)))p.push('E-Lekha');
+  if(apt.length)p.push('APT provisional postage: '+apt.map(code).join(', ')+' (E-Lekha pending)');
   if(estimated)p.push('POSB full-month estimate (official revenue pending)');
  }
  if(c.missing.length)p.push(c.missing.join(', ')+' pending');
  return p.join(' · ')
 }
-function basis(V,m=settings.m){return (active()||V.includes('POSB')&&std().some(u=>model.ledger[[u.d,'POSB',m]]==null&&model.byDiv(u.d)?.book[['POSB',m]]!=null))?'<div class="data-line">'+ic('info',16)+esc(brief(V,m))+'</div>':''}
+function basis(V,m=settings.m){return (active()||V.some(v=>(v==='POSB'||CV.includes(v))&&std().some(u=>model.ledger[[u.d,v,m]]==null&&model.byDiv(u.d)?.book[[v,m]]!=null)))?'<div class="data-line">'+ic('info',16)+esc(brief(V,m))+'</div>':''}
 function revenueCards(){
  let V=vs(),us=units(true),m=settings.m,ts=through(m),vals=ts.map(t=>arrVal(us,V,t)),a=vals.at(-1),b=total(vals),base=tVal(us,V),t=base==null?null:base*ts.length,p=pct(b,t),month=monthName(m),start=m===M[0]?lab(m):'Apr – '+lab(m);
  let issues=ts.some(t=>coverage(V,t).incomplete);
@@ -1884,8 +1888,9 @@ function divisionBusiness(d,ms){
  tile(2,'posb','POSB net addition',q('POSB'),goalFor(group,'POSB',ms,false),false,ms.map(m=>q('POSB',[m])))+
  tile(3,'ccs','Aadhaar transactions',...svc('aad',ms).slice(0,2),false,ms.map(m=>q('aad',[m])));
  const estimatedMonths=ms.filter(m=>m!==model.current&&group.some(u=>model.ledger[[u.d,'POSB',m]]==null&&model.byDiv(u.d)?.book[['POSB',m]]!=null));
- const provisional=ms.includes(model.current)||estimatedMonths.length>0;
- const extra=(ms.includes(model.current)?' Current month is provisional. '+brief(RV,model.current,group)+'.':'')+(estimatedMonths.length?' POSB full-month estimate (official revenue pending): '+estimatedMonths.map(lab).join(', ')+'.':'');
+ const aptMonths=ms.filter(m=>m!==model.current&&CV.some(v=>group.some(u=>model.ledger[[u.d,v,m]]==null&&model.byDiv(u.d)?.book[[v,m]]!=null)));
+ const provisional=ms.includes(model.current)||estimatedMonths.length>0||aptMonths.length>0;
+ const extra=(ms.includes(model.current)?' Current month is provisional. '+brief(RV,model.current,group)+'.':'')+(estimatedMonths.length?' POSB full-month estimate (official revenue pending): '+estimatedMonths.map(lab).join(', ')+'.':'')+(aptMonths.length?' APT provisional postage (E-Lekha pending): '+aptMonths.map(lab).join(', ')+'.':'');
  const absent=['aad','pop'].map((k,i)=>{
   const seen=ms.filter(m=>model.field(d,m,k)!=null);if(!seen.length||seen.length===ms.length)return '';
   return (i?'POPSK':'Aadhaar')+' covers '+seen.length+' of '+ms.length+' months.'
